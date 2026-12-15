@@ -67,7 +67,7 @@ async function refreshAdminState(){
  const {data:{session}}=await supabaseClient.auth.getSession();
  if(!session){adminLogin.hidden=false;adminTools.hidden=true;return;}
  const {data,error}=await supabaseClient.rpc("is_library_admin");
- if(isError||data!==true){await supabaseClient.auth.signOut();adminLogin.hidden=false;adminTools.hidden=true;adminMessage.textContent="اس اکاؤنٹ کو ایڈمن اجازت حاصل نہیں۔";return;}
+ if(error||data!==true){await supabaseClient.auth.signOut();adminLogin.hidden=false;adminTools.hidden=true;adminMessage.textContent="اس اکاؤنٹ کو ایڈمن اجازت حاصل نہیں۔";return;}
  adminLogin.hidden=true;adminTools.hidden=false;
 }
 document.getElementById("adminSignIn").addEventListener("click",async()=>{
