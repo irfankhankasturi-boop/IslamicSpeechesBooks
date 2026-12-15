@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#075B48">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Islamic Speeches and Books | Irfan Raza Madani</title>
 <style>
 @font-face{font-family:Jameel;src:url('assets/fonts/JameelNooriNastaleeq.ttf') format('truetype');font-display:swap}
@@ -54,4 +55,5 @@ const months=['محرم الحرام','صفر المظفر','ربیع الاول
 document.getElementById('monthList').innerHTML=months.map((m,i)=>'<div class="item"><span>'+m+'</span><span>'+(i+1)+'/12</span></div>').join('');
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.panel).classList.add('active');document.getElementById(b.dataset.panel).scrollIntoView({behavior:'smooth',block:'nearest'});}));
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();document.querySelectorAll('.item').forEach(el=>el.style.display=el.textContent.toLocaleLowerCase().includes(q)?'flex':'none');});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script></body></html>
