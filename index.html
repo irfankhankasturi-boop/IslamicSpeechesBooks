@@ -47,7 +47,9 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <section id="months" class="panel"><h2>اسلامی مہینے</h2><div class="items" id="monthList"></div></section>
 <section id="library" class="panel"><h2>میری لائبریری</h2><p>موبائل میں محفوظ کی گئی کتابیں اور بیانات یہاں نظر آئیں گے۔</p></section>
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p></section>
-<section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p><p>محفوظ ایڈمن لاگ اِن اور PDF اپلوڈ اگلے مرحلے میں فعال ہوں گے۔</p></section>
+<section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p>
+<div id="adminLogin"><p>صرف مجاز ایڈمن لاگ اِن کریں۔</p><input id="adminEmail" type="email" placeholder="Admin Gmail" autocomplete="username"><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="tile" id="adminSignIn">ایڈمن لاگ اِن</button><p id="adminMessage" role="status"></p></div>
+<div id="adminTools" hidden><p>ایڈمن لاگ اِن کامیاب ہے۔</p><input id="itemTitle" type="text" placeholder="بیان یا کتاب کا عنوان"><select id="itemType"><option value="speech">اسلامی بیان</option><option value="book">اسلامی کتاب</option></select><select id="itemMonth"><option value="">اسلامی مہینہ منتخب کریں</option><option>محرم الحرام</option><option>صفر المظفر</option><option>ربیع الاول</option><option>ربیع الآخر</option><option>جمادی الاولیٰ</option><option>جمادی الآخرۃ</option><option>رجب المرجب</option><option>شعبان المعظم</option><option>رمضان المبارک</option><option>شوال المکرم</option><option>ذوالقعدۃ الحرام</option><option>ذوالحجۃ الحرام</option></select><input id="pdfFile" type="file" accept="application/pdf,.pdf"><label><input id="publishNow" type="checkbox"> فوراً شائع کریں</label><button class="tile" id="uploadPdf">PDF اپلوڈ کریں</button><button class="tile" id="adminSignOut">لاگ آؤٹ</button><p id="uploadMessage" role="status"></p></div></section>
 <div class="about"><b>About Me</b><div style="font-size:20px;margin-top:7px">عرفان رضا مدنی</div><div style="font:13px Arial,sans-serif;margin-top:5px">Irfan Raza Madani</div></div>
 </main><footer>علم حاصل کریں، علم پھیلائیں</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -58,6 +60,41 @@ const backendStatus = document.getElementById("backendStatus");
 if (window.supabase && window.SUPABASE_CONFIG) {
   supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
 }
+const adminLogin=document.getElementById("adminLogin"), adminTools=document.getElementById("adminTools"), adminMessage=document.getElementById("adminMessage"), uploadMessage=document.getElementById("uploadMessage");
+const monthNames=["محرم الحرام","صفر المظفر","ربیع الاول","ربیع الآخر","جمادی الاولیٰ","جمادی الآخرۃ","رجب المرجب","شعبان المعظم","رمضان المبارک","شوال المکرم","ذوالقعدۃ الحرام","ذوالحجۃ الحرام"];
+async function refreshAdminState(){
+ if(!supabaseClient)return;
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(!session){adminLogin.hidden=false;adminTools.hidden=true;return;}
+ const {data,isError}=await supabaseClient.rpc("is_library_admin");
+ if(isError||data!==true){await supabaseClient.auth.signOut();adminLogin.hidden=false;adminTools.hidden=true;adminMessage.textContent="اس اکاؤنٹ کو ایڈمن اجازت حاصل نہیں۔";return;}
+ adminLogin.hidden=true;adminTools.hidden=false;
+}
+document.getElementById("adminSignIn").addEventListener("click",async()=>{
+ adminMessage.textContent="لاگ اِن ہو رہا ہے۔۔۔";
+ const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById("adminEmail").value.trim(),password:document.getElementById("adminPassword").value});
+ if(error){adminMessage.textContent="لاگ اِن ناکام: "+error.message;return;}
+ await refreshAdminState();
+});
+document.getElementById("adminSignOut").addEventListener("click",async()=>{await supabaseClient.auth.signOut();await refreshAdminState();});
+document.getElementById("itemType").addEventListener("change",e=>{document.getElementById("itemMonth").disabled=e.target.value==="book";});
+document.getElementById("uploadPdf").addEventListener("click",async()=>{
+ uploadMessage.textContent="اپلوڈ ہو رہا ہے۔۔۔";
+ const title=document.getElementById("itemTitle").value.trim(), type=document.getElementById("itemType").value, month=document.getElementById("itemMonth").value, file=document.getElementById("pdfFile").files[0];
+ if(!title||!file){uploadMessage.textContent="عنوان اور PDF فائل دونوں ضروری ہیں۔";return;}
+ if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){uploadMessage.textContent="صرف PDF فائل اپلوڈ کریں۔";return;}
+ if(type==="speech"&&!month){uploadMessage.textContent="بیان کے لیے اسلامی مہینہ منتخب کریں۔";return;}
+ if(file.size>50*1024*1024){uploadMessage.textContent="PDF فائل 50 MB سے بڑی ہے۔";return;}
+ const path=(type==="speech"?"speeches":"books")+"/"+crypto.randomUUID()+".pdf";
+ const {error:storageError}=await supabaseClient.storage.from("library-pdfs").upload(path,file,{contentType:"application/pdf",upsert:false});
+ if(storageError){uploadMessage.textContent="فائل اپلوڈ نہیں ہوئی: "+storageError.message;return;}
+ const {error:dbError}=await supabaseClient.from("library_items").insert({item_type:type,title,islamic_month:type==="speech"?month:null,storage_path:path,is_published:document.getElementById("publishNow").checked});
+ if(dbError){await supabaseClient.storage.from("library-pdfs").remove([path]);uploadMessage.textContent="ریکارڈ محفوظ نہیں ہوا: "+dbError.message;return;}
+ uploadMessage.textContent="PDF کامیابی سے اپلوڈ ہو گئی۔";
+ document.getElementById("itemTitle").value="";document.getElementById("pdfFile").value="";
+ await loadPublicLibrary();
+});
+if(supabaseClient){supabaseClient.auth.onAuthStateChange(()=>{setTimeout(refreshAdminState,0);});refreshAdminState();}
 async function loadPublicLibrary() {
   if (!supabaseClient) { if (backendStatus) backendStatus.textContent = "Supabase کنفیگریشن دستیاب نہیں۔"; return; }
   const { data, error } = await supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path").eq("is_published", true).order("created_at", {ascending:false});
