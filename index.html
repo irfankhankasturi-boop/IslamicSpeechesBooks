@@ -23,7 +23,7 @@ main{max-width:850px;margin:auto;padding:20px 16px 36px}
 .tile{border:1px solid #d8c18d;background:#fffdf7;border-radius:17px;padding:18px 12px;text-align:center;color:var(--green);cursor:pointer;box-shadow:0 4px 12px #18352d0c}
 .tile .ico{font-size:27px;color:#a78336}.tile strong{display:block;font-size:19px}.tile small{font:12px Arial,sans-serif;color:#6f756e;direction:ltr;display:block;margin-top:4px}
 .panel{display:none;margin-top:18px;background:white;border:1px solid #e5d8b9;border-radius:16px;padding:16px}.panel.active{display:block}
-.panel h2{margin:0 0 10px;color:var(--green);font-size:22px}.items{display:grid;gap:8px}.item{padding:10px;border-radius:10px;background:#f7f3e8;display:flex;justify-content:space-between;gap:10px}
+.panel h2{margin:0 0 14px;color:var(--green);font-size:23px;border-bottom:2px solid #eadbb8;padding-bottom:9px}.items{display:grid;gap:12px}.item{padding:15px;border:1px solid #eadfc6;border-radius:15px;background:linear-gradient(145deg,#fffefa,#f8f3e8);display:flex;flex-direction:column;gap:12px;box-shadow:0 3px 12px #18352d0a}.item-title{font-family:Jameel,serif;font-size:20px;line-height:1.8;color:var(--deep);font-weight:600;text-align:right}.item-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.action-link,.action-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 14px;border-radius:10px;border:1px solid #cbb477;background:#fffdf7;color:var(--green);font:600 14px Arial,sans-serif;text-decoration:none;cursor:pointer}.action-link.primary,.action-button.primary{background:var(--green);border-color:var(--green);color:white}.action-button:disabled{opacity:.65;cursor:default}
 .item span:last-child{font:12px Arial,sans-serif;color:#788078;direction:ltr}
 .about{margin-top:20px;background:var(--deep);color:#f8eed8;border-radius:17px;padding:17px;text-align:center}.about b{color:var(--gold);font:600 16px Arial,sans-serif}
 footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
@@ -102,12 +102,12 @@ function getOfflineItems(){try{return JSON.parse(localStorage.getItem(offlineMet
 function setOfflineItems(items){localStorage.setItem(offlineMetaKey,JSON.stringify(items));}
 function makeLibraryRow(item){
  const url=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;
- const row=document.createElement("div");row.className="item";
- const title=document.createElement("span");title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
- const actions=document.createElement("span");actions.style.display="flex";actions.style.gap="10px";actions.style.flexWrap="wrap";
- const open=document.createElement("a");open.href=url;open.target="_blank";open.rel="noopener";open.textContent="PDF کھولیں";
- const download=document.createElement("a");download.href=url;download.target="_blank";download.rel="noopener";download.download=(item.title||"document")+".pdf";download.textContent="ڈاؤن لوڈ";
- const save=document.createElement("button");save.type="button";save.textContent="آف لائن محفوظ کریں";
+ const row=document.createElement("article");row.className="item";
+ const title=document.createElement("div");title.className="item-title";title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
+ const actions=document.createElement("div");actions.className="item-actions";
+ const open=document.createElement("a");open.className="action-link primary";open.href=url;open.target="_blank";open.rel="noopener";open.textContent="PDF کھولیں";
+ const download=document.createElement("a");download.className="action-link";download.href=url;download.target="_blank";download.rel="noopener";download.download=(item.title||"document")+".pdf";download.textContent="ڈاؤن لوڈ";
+ const save=document.createElement("button");save.type="button";save.className="action-button";save.textContent="آف لائن محفوظ کریں";
  save.addEventListener("click",async()=>{
    save.disabled=true;save.textContent="محفوظ ہو رہا ہے۔۔۔";
    try{
