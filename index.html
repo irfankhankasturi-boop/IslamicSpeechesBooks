@@ -54,7 +54,7 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p></section>
 <section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p>
 <div id="adminLogin"><p>صرف مجاز ایڈمن لاگ اِن کریں۔</p><input id="adminEmail" type="email" placeholder="Admin Gmail" autocomplete="username"><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="tile" id="adminSignIn">ایڈمن لاگ اِن</button><p id="adminMessage" role="status"></p></div>
-<div id="adminTools" hidden><p>ایڈمن لاگ اِن کامیاب ہے۔</p><input id="itemTitle" type="text" placeholder="بیان یا کتاب کا عنوان"><input id="bookFolder" type="text" list="bookFolderOptions" placeholder="کتاب کا فولڈر / موضوع (مثلاً فقہ)"><datalist id="bookFolderOptions"><option value="عقائد"><option value="فقہ"><option value="حدیث"><option value="تفسیر"><option value="سیرت"><option value="دیگر کتب"></datalist><select id="itemType"><option value="speech">اسلامی بیان</option><option value="book">اسلامی کتاب</option></select><select id="itemMonth"><option value="">اسلامی مہینہ منتخب کریں</option><option>محرم الحرام</option><option>صفر المظفر</option><option>ربیع الاول</option><option>ربیع الآخر</option><option>جمادی الاولیٰ</option><option>جمادی الآخرۃ</option><option>رجب المرجب</option><option>شعبان المعظم</option><option>رمضان المبارک</option><option>شوال المکرم</option><option>ذوالقعدۃ الحرام</option><option>ذوالحجۃ الحرام</option></select><input id="pdfFile" type="file" accept="application/pdf,.pdf"><label><input id="publishNow" type="checkbox"> فوراً شائع کریں</label><button class="tile" id="uploadPdf">PDF اپلوڈ کریں</button><button class="tile" id="adminSignOut">لاگ آؤٹ</button><p id="uploadMessage" role="status"></p></div></section>
+<div id="adminTools" hidden><p>ایڈمن لاگ اِن کامیاب ہے۔</p><div class="folder-manager"><h3>کتابوں کے فولڈرز کا انتظام</h3><input id="newBookFolderName" type="text" placeholder="نئے فولڈر کا نام"><button type="button" class="tile" id="addBookFolder">نیا فولڈر شامل کریں</button><div id="adminBookFolderList" class="items"></div><p id="folderManagerMessage" role="status"></p></div><input id="itemTitle" type="text" placeholder="بیان یا کتاب کا عنوان"><input id="bookFolder" type="text" list="bookFolderOptions" placeholder="کتاب کا فولڈر / موضوع (مثلاً فقہ)"><datalist id="bookFolderOptions"><option value="عقائد"><option value="فقہ"><option value="حدیث"><option value="تفسیر"><option value="سیرت"><option value="دیگر کتب"></datalist><select id="itemType"><option value="speech">اسلامی بیان</option><option value="book">اسلامی کتاب</option></select><select id="itemMonth"><option value="">اسلامی مہینہ منتخب کریں</option><option>محرم الحرام</option><option>صفر المظفر</option><option>ربیع الاول</option><option>ربیع الآخر</option><option>جمادی الاولیٰ</option><option>جمادی الآخرۃ</option><option>رجب المرجب</option><option>شعبان المعظم</option><option>رمضان المبارک</option><option>شوال المکرم</option><option>ذوالقعدۃ الحرام</option><option>ذوالحجۃ الحرام</option></select><input id="pdfFile" type="file" accept="application/pdf,.pdf"><label><input id="publishNow" type="checkbox"> فوراً شائع کریں</label><button class="tile" id="uploadPdf">PDF اپلوڈ کریں</button><button class="tile" id="adminSignOut">لاگ آؤٹ</button><p id="uploadMessage" role="status"></p></div></section>
 <button type="button" class="about" id="aboutButton" aria-controls="aboutPanel" aria-expanded="false"><img class="about-button-photo" src="./assets/file_000000006c9882088af179722189f342.png?v=2" alt="عرفان رضا مدنی"><b>About Me</b><div style="font-size:20px;margin-top:7px">عرفان رضا مدنی</div><div style="font:13px Arial,sans-serif;margin-top:5px">Irfan Raza Madani</div><div style="font-size:14px;margin-top:10px;color:#e5c77f">مزید تعارف دیکھنے کے لیے دبائیں</div></button>
 <section id="aboutPanel" class="panel"><h2>About Me — تعارف</h2><div class="about-profile"><img src="./assets/file_000000006c9882088af179722189f342.png?v=3" alt="عرفان رضا مدنی کی پروفائل تصویر"><div class="item-title">عرفان رضا مدنی</div><div class="about-en">Irfan Raza Madani</div><p>الحمدللہ! میں درسِ نظامی کا مدرس اور لیکچرار ہوں۔ میری دلچسپی دینی علوم کی تدریس، علمی رہنمائی اور اسلامی تعلیمات کو عام فہم انداز میں پیش کرنے میں ہے۔ اس ڈیجیٹل لائبریری کا مقصد اسلامی بیانات اور کتب تک آسان رسائی فراہم کرنا اور علم کے مطالعے و اشاعت کو فروغ دینا ہے۔</p><div class="about-section-title">تعلیمی قابلیت</div><ul class="about-list"><li>فاضل</li><li>ایم اے عربی و اسلامیات</li></ul><div class="about-section-title">علمی و تدریسی خدمات</div><ul class="about-list"><li>درسِ نظامی کی تدریس</li><li>دینی و علمی لیکچرز</li><li>اسلامی کتب اور بیانات کے مطالعے و استفادے کے لیے ڈیجیٹل سہولت</li><li>دینی و تعلیمی مواد کی ترتیب اور اشاعت</li></ul><div class="about-section-title">مزید کتب شامل کروائیں</div><p>مزید اسلامی کتب اس ڈیجیٹل لائبریری میں شامل کروانے کے لیے اپنی کتابیں ہمیں واٹس ایپ پر ارسال فرمائیں۔</p><a class="action-link primary whatsapp-contact" href="https://wa.me/923427045863?text=%D8%A7%D8%B3%D9%84%D8%A7%D9%85%DB%8C%20%D8%A8%DB%8C%D8%A7%D9%86%D8%A7%D8%AA%20%D9%88%20%DA%A9%D8%AA%D8%A8%20%D8%A7%DB%8C%D9%BE%20%D9%85%DB%8C%DA%BA%20%DA%A9%D8%AA%D8%A8%20%D8%B4%D8%A7%D9%85%D9%84%20%DA%A9%D8%B1%D9%88%D8%A7%D9%86%DB%92%20%DA%A9%DB%92%20%D9%84%DB%8C%DB%92%20%D8%B1%D8%A7%D8%A8%D8%B7%DB%81%20%DA%A9%D8%B1%D9%86%D8%A7%20%DB%81%DB%92" target="_blank" rel="noopener">واٹس ایپ پر رابطہ کریں <span class="contact-number" dir="ltr">0342&nbsp;7045863</span></a></div></section>
 </main><footer>علم حاصل کریں، علم پھیلائیں</footer>
@@ -94,6 +94,7 @@ if (window.supabase && window.SUPABASE_CONFIG) {
 }
 const adminLogin=document.getElementById("adminLogin"), adminTools=document.getElementById("adminTools"), adminMessage=document.getElementById("adminMessage"), uploadMessage=document.getElementById("uploadMessage");
 const defaultBookFolders=["عقائد","فقہ","حدیث","تفسیر","سیرت","دیگر کتب"];
+let managedBookFolders=[];
 let activeBookFolder="تمام کتابیں";
 const monthNames=["محرم الحرام","صفر المظفر","ربیع الاول","ربیع الآخر","جمادی الاولیٰ","جمادی الآخرۃ","رجب المرجب","شعبان المعظم","رمضان المبارک","شوال المکرم","ذوالقعدۃ الحرام","ذوالحجۃ الحرام"];
 async function refreshAdminState(){
@@ -250,6 +251,7 @@ async function loadPublicLibrary() {
   if (error) { libraryLoadError=error.message || "ڈیٹا لوڈ کرنے میں مسئلہ ہے۔"; if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+libraryLoadError; renderSearchResults(); return; }
   libraryLoadError="";
   publicLibraryItems=data||[];
+  await loadManagedBookFolders();
   libraryLoaded=true;
   if (backendStatus) backendStatus.textContent = "Supabase سے رابطہ کامیاب ہے۔";
   const speechList=document.getElementById("speechesList"), bookList=document.getElementById("booksList");
@@ -261,9 +263,54 @@ async function loadPublicLibrary() {
   renderSavedLibrary();
   renderMonthButtons();
 }
+async function loadManagedBookFolders(){
+ if(!supabaseClient){managedBookFolders=[];return;}
+ const {data,error}=await supabaseClient.from("library_book_folders").select("name").order("name");
+ if(error){managedBookFolders=[];const msg=document.getElementById("folderManagerMessage");if(msg)msg.textContent="فولڈر فہرست لوڈ نہیں ہوئی: "+error.message;return;}
+ managedBookFolders=(data||[]).map(x=>x.name);
+ renderAdminBookFolderList();
+}
+function renderAdminBookFolderList(){
+ const list=document.getElementById("adminBookFolderList");if(!list)return;list.replaceChildren();
+ if(!isLibraryAdmin)return;
+ const names=[...new Set([...defaultBookFolders,...managedBookFolders,...publicLibraryItems.filter(x=>x.item_type==="book").map(x=>x.book_folder).filter(Boolean)])];
+ names.forEach(name=>{
+  const row=document.createElement("article");row.className="item";
+  const label=document.createElement("strong");label.textContent=name;
+  const actions=document.createElement("div");actions.className="item-actions";
+  const edit=document.createElement("button");edit.type="button";edit.className="action-button";edit.textContent="نام تبدیل کریں";
+  edit.addEventListener("click",async()=>{
+   const next=prompt("فولڈر کا نیا نام درج کریں:",name);if(next===null)return;
+   const clean=next.trim();if(!clean){alert("فولڈر کا نام خالی نہیں ہو سکتا۔");return;}if(clean===name)return;
+   edit.disabled=true;
+   const {error}=await supabaseClient.rpc("rename_library_book_folder",{old_name:name,new_name:clean});
+   if(error){edit.disabled=false;alert("فولڈر کا نام تبدیل نہیں ہوا: "+error.message);return;}
+   if(activeBookFolder===name)activeBookFolder=clean;
+   await loadPublicLibrary();
+  });
+  const del=document.createElement("button");del.type="button";del.className="action-button";del.textContent="حذف کریں";
+  del.addEventListener("click",async()=>{
+   const count=publicLibraryItems.filter(x=>x.item_type==="book"&&(x.book_folder||"دیگر کتب")===name).length;
+   if(!confirm(count?("اس فولڈر میں "+count+" کتابیں ہیں۔ حذف کرنے پر یہ کتابیں 'دیگر کتب' میں منتقل ہو جائیں گی۔ جاری رکھیں؟"):"کیا یہ خالی فولڈر حذف کرنا چاہتے ہیں؟"))return;
+   del.disabled=true;
+   const {error}=await supabaseClient.rpc("delete_library_book_folder",{folder_name:name});
+   if(error){del.disabled=false;alert("فولڈر حذف نہیں ہوا: "+error.message);return;}
+   if(activeBookFolder===name)activeBookFolder="تمام کتابیں";
+   await loadPublicLibrary();
+  });
+  actions.append(edit,del);row.append(label,actions);list.append(row);
+ });
+}
+document.getElementById("addBookFolder").addEventListener("click",async()=>{
+ const input=document.getElementById("newBookFolderName"),msg=document.getElementById("folderManagerMessage"),name=input.value.trim();
+ if(!name){msg.textContent="پہلے فولڈر کا نام لکھیں۔";return;}
+ const {error}=await supabaseClient.from("library_book_folders").insert({name});
+ if(error){msg.textContent="فولڈر شامل نہیں ہوا: "+error.message;return;}
+ input.value="";msg.textContent="نیا فولڈر کامیابی سے شامل ہو گیا۔";await loadPublicLibrary();
+});
 function renderBookFolders(){
  const tabs=document.getElementById("bookFolderTabs"),list=document.getElementById("booksList");if(!tabs||!list)return;
- const folders=[...new Set([...defaultBookFolders,...publicLibraryItems.filter(x=>x.item_type==="book").map(x=>x.book_folder).filter(Boolean)])];tabs.replaceChildren();
+ const folders=[...new Set([...defaultBookFolders,...managedBookFolders,...publicLibraryItems.filter(x=>x.item_type==="book").map(x=>x.book_folder).filter(Boolean)])];tabs.replaceChildren();
  ["تمام کتابیں",...folders].forEach(folder=>{const button=document.createElement("button");button.type="button";button.className="folder-tab"+(activeBookFolder===folder?" active":"");button.textContent=folder;button.addEventListener("click",()=>{activeBookFolder=folder;renderBookFolders();});tabs.append(button);});
  const books=publicLibraryItems.filter(x=>x.item_type==="book"&&(activeBookFolder==="تمام کتابیں"||((x.book_folder||"دیگر کتب")===activeBookFolder)));
  list.replaceChildren();if(!books.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="اس فولڈر میں ابھی کوئی کتاب موجود نہیں۔";list.append(empty);return;}books.forEach(x=>list.append(makeLibraryRow(x)));
