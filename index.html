@@ -38,6 +38,7 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <h1>Islamic Speeches<br>and Books</h1><div class="subtitle">اسلامی بیانات و کتب</div><div class="tagline">A Digital Islamic Library</div></header>
 <main><div class="welcome">خوش آمدید</div>
 <div class="search"><span>⌕</span><input id="search" type="search" placeholder="کتاب یا بیان تلاش کریں۔۔۔ / Search books and speeches"></div>
+<section id="searchResults" class="panel" aria-live="polite"><h2>تلاش کے نتائج</h2><div class="items" id="searchResultsList"></div></section>
 <div class="grid">
 <button class="tile" data-panel="speeches"><span class="ico">▤</span><strong>اسلامی بیانات</strong><small>Islamic Speeches</small></button>
 <button class="tile" data-panel="books"><span class="ico">▣</span><strong>اسلامی کتب</strong><small>Islamic Books</small></button>
@@ -187,7 +188,31 @@ function renderMonthButtons(){
 const months=['محرم الحرام','صفر المظفر','ربیع الاول','ربیع الآخر','جمادی الاولیٰ','جمادی الآخرۃ','رجب المرجب','شعبان المعظم','رمضان المبارک','شوال المکرم','ذوالقعدۃ الحرام','ذوالحجۃ الحرام'];
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.panel).classList.add('active');document.getElementById(b.dataset.panel).scrollIntoView({behavior:'smooth',block:'nearest'});}));
 document.getElementById('aboutButton').addEventListener('click',()=>{const panel=document.getElementById('aboutPanel');document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));panel.classList.add('active');document.getElementById('aboutButton').setAttribute('aria-expanded','true');panel.scrollIntoView({behavior:'smooth',block:'start'});});
-document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();document.querySelectorAll('.item').forEach(el=>el.style.display=el.textContent.toLocaleLowerCase().includes(q)?'flex':'none');});
+function normalizeSearchText(value){
+ return String(value||"").toLocaleLowerCase()
+  .replace(/[ًٌٍَُِّْـٰ]/g,"")
+  .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ی").replace(/ك/g,"ک")
+  .replace(/\s+/g," ").trim();
+}
+document.getElementById("search").addEventListener("input",e=>{
+ const q=normalizeSearchText(e.target.value);
+ const panel=document.getElementById("searchResults");
+ const list=document.getElementById("searchResultsList");
+ if(!q){panel.classList.remove("active");list.replaceChildren();return;}
+ document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+ panel.classList.add("active");
+ list.replaceChildren();
+ const matches=publicLibraryItems.filter(item=>normalizeSearchText(item.title).includes(q));
+ if(!matches.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="اس نام سے کوئی کتاب یا بیان نہیں ملا۔ عنوان کے چند الفاظ دوبارہ چیک کریں۔";list.append(empty);return;}
+ matches.forEach(item=>{
+  const row=makeLibraryRow(item);
+  const type=document.createElement("small");
+  type.className="search-result-type";
+  type.textContent=item.item_type==="book"?"اسلامی کتاب":"اسلامی بیان";
+  row.insertBefore(type,row.firstChild);
+  list.append(row);
+ });
+});
 loadPublicLibrary();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script></body></html>
