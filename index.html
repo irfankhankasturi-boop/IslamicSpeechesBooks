@@ -65,6 +65,7 @@ let supabaseClient = null;
 let publicLibraryItems = [];
 let libraryLoaded = false;
 let libraryLoadError = "";
+let isLibraryAdmin = false;
 const offlineMetaKey = "irfanIslamicLibraryOfflineV1";
 const offlineCacheName = "irfan-islamic-library-pdfs-v1";
 const backendStatus = document.getElementById("backendStatus");
@@ -76,10 +77,10 @@ const monthNames=["محرم الحرام","صفر المظفر","ربیع الا
 async function refreshAdminState(){
  if(!supabaseClient)return;
  const {data:{session}}=await supabaseClient.auth.getSession();
- if(!session){adminLogin.hidden=false;adminTools.hidden=true;return;}
+ if(!session){isLibraryAdmin=false;adminLogin.hidden=false;adminTools.hidden=true;await loadPublicLibrary();return;}
  const {data,error}=await supabaseClient.rpc("is_library_admin");
- if(error||data!==true){await supabaseClient.auth.signOut();adminLogin.hidden=false;adminTools.hidden=true;adminMessage.textContent="اس اکاؤنٹ کو ایڈمن اجازت حاصل نہیں۔";return;}
- adminLogin.hidden=true;adminTools.hidden=false;
+ if(error||data!==true){isLibraryAdmin=false;await supabaseClient.auth.signOut();adminLogin.hidden=false;adminTools.hidden=true;adminMessage.textContent="اس اکاؤنٹ کو ایڈمن اجازت حاصل نہیں۔";await loadPublicLibrary();return;}
+ isLibraryAdmin=true;adminLogin.hidden=true;adminTools.hidden=false;await loadPublicLibrary();
 }
 document.getElementById("adminSignIn").addEventListener("click",async()=>{
  adminMessage.textContent="لاگ اِن ہو رہا ہے۔۔۔";
@@ -131,7 +132,33 @@ function makeLibraryRow(item){
      save.textContent="محفوظ ہوگئی ✓";renderSavedLibrary();
    }catch(err){save.disabled=false;save.textContent="دوبارہ کوشش کریں";alert("آف لائن محفوظ نہیں ہو سکی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔");}
  });
- actions.append(open,download,save);row.append(title,actions);return row;
+ actions.append(open,download,save);
+ if(isLibraryAdmin){
+  const remove=document.createElement("button");remove.type="button";remove.className="action-button";remove.textContent="حذف کریں";
+  remove.addEventListener("click",async()=>{
+   if(!confirm("کیا آپ واقعی یہ "+(item.item_type==="book"?"کتاب":"بیان")+" حذف کرنا چاہتے ہیں؟"))return;
+   remove.disabled=true;remove.textContent="حذف ہو رہا ہے۔۔۔";
+   const {error:deleteError}=await supabaseClient.from("library_items").delete().eq("id",item.id);
+   if(deleteError){remove.disabled=false;remove.textContent="حذف کریں";alert("حذف نہیں ہو سکا: "+deleteError.message);return;}
+   const {error:storageError}=await supabaseClient.storage.from("library-pdfs").remove([item.storage_path]);
+   if(storageError) alert("ریکارڈ حذف ہو گیا، مگر PDF فائل اسٹوریج سے حذف نہ ہو سکی: "+storageError.message);
+   await loadPublicLibrary();
+  });
+  actions.append(remove);
+  if(item.item_type==="speech"){
+   const move=document.createElement("select");move.className="action-button";move.setAttribute("aria-label","بیان کا اسلامی مہینہ تبدیل کریں");
+   months.forEach(month=>{const option=document.createElement("option");option.value=month;option.textContent=month;move.append(option);});
+   move.value=item.islamic_month||months[0];
+   move.addEventListener("change",async()=>{
+    move.disabled=true;
+    const {error:moveError}=await supabaseClient.from("library_items").update({islamic_month:move.value}).eq("id",item.id);
+    if(moveError){alert("بیان منتقل نہیں ہو سکا: "+moveError.message);move.value=item.islamic_month||months[0];move.disabled=false;return;}
+    await loadPublicLibrary();
+   });
+   actions.append(move);
+  }
+ }
+ row.append(title,actions);return row;
 }
 async function renderSavedLibrary(){
  const list=document.getElementById("savedList");if(!list)return;list.replaceChildren();
@@ -170,7 +197,9 @@ function showMonthSpeeches(month){
 }
 async function loadPublicLibrary() {
   if (!supabaseClient) { libraryLoadError="Supabase کنفیگریشن نہیں ملی۔"; if (backendStatus) backendStatus.textContent = libraryLoadError; renderSearchResults(); return; }
-  const { data, error } = await supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path").eq("is_published", true).order("created_at", {ascending:false});
+  let query=supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path,is_published").order("created_at", {ascending:false});
+  if(!isLibraryAdmin) query=query.eq("is_published",true);
+  const { data, error } = await query;
   if (error) { libraryLoadError=error.message || "ڈیٹا لوڈ کرنے میں مسئلہ ہے۔"; if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+libraryLoadError; renderSearchResults(); return; }
   libraryLoadError="";
   publicLibraryItems=data||[];
