@@ -110,23 +110,11 @@ function makeLibraryRow(item){
  const title=document.createElement("div");title.className="item-title";title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
  const actions=document.createElement("div");actions.className="item-actions";
  const open=document.createElement("a");open.className="action-link primary";open.href=url;open.target="_blank";open.rel="noopener";open.textContent="PDF کھولیں";
- const download=document.createElement("button");download.type="button";download.className="action-button";download.textContent="ڈاؤن لوڈ";
- download.addEventListener("click",async()=>{
-   const originalText=download.textContent;download.disabled=true;download.textContent="ڈاؤن لوڈ ہو رہا ہے۔۔۔";
-   try{
-     const {data,error}=await supabaseClient.storage.from("library-pdfs").download(item.storage_path);
-     if(error)throw error;
-     const objectUrl=URL.createObjectURL(data);
-     const link=document.createElement("a");
-     const safeName=(item.title||"document").replace(/[\\/:*?"<>|]/g,"-").trim()||"document";
-     link.href=objectUrl;link.download=safeName+".pdf";document.body.appendChild(link);link.click();link.remove();
-     setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-     download.textContent="ڈاؤن لوڈ شروع ہوگیا ✓";
-   }catch(err){
-     download.textContent="دوبارہ کوشش کریں";
-     alert("ڈاؤن لوڈ نہیں ہو سکا۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔");
-   }finally{download.disabled=false;}
- });
+ const download=document.createElement("a");download.className="action-link";download.textContent="ڈاؤن لوڈ";
+ const safeName=(item.title||"document").replace(/[\\/:*?"<>|]/g,"-").trim()||"document";
+ download.href=url+(url.includes("?")?"&":"?")+"download="+encodeURIComponent(safeName+".pdf");
+ download.setAttribute("download",safeName+".pdf");
+ download.rel="noopener";
  const save=document.createElement("button");save.type="button";save.className="action-button";save.textContent="آف لائن محفوظ کریں";
  save.addEventListener("click",async()=>{
    save.disabled=true;save.textContent="محفوظ ہو رہا ہے۔۔۔";
