@@ -195,9 +195,9 @@ document.getElementById('aboutButton').addEventListener('click',()=>{const panel
 function normalizeSearchText(value){
  return String(value||"").toLocaleLowerCase()
   .normalize("NFKD")
-  .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"")
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,"")
   .replace(/[أإآٱ]/g,"ا").replace(/[ىی]/g,"ی").replace(/ك/g,"ک")
-  .replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+  .replace(/[^\u0600-\u06FFa-z0-9]+/gi," ").trim();
 }
 function renderSearchResults(){
  const input=document.getElementById("search");
