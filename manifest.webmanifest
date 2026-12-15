@@ -1,0 +1,12 @@
+{
+  "name": "Islamic Speeches and Books by Irfan Raza Madani",
+  "short_name": "Islamic Library",
+  "description": "اسلامی بیانات و کتب کی ڈیجیٹل لائبریری",
+  "lang": "ur",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf7ec",
+  "theme_color": "#075B48"
+}
