@@ -93,7 +93,7 @@ if (window.supabase && window.SUPABASE_CONFIG) {
   supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
 }
 const adminLogin=document.getElementById("adminLogin"), adminTools=document.getElementById("adminTools"), adminMessage=document.getElementById("adminMessage"), uploadMessage=document.getElementById("uploadMessage");
-const defaultBookFolders=["عقائد","فقہ","حدیث","تفسیر","سیرت","دیگر کتب"];
+const defaultBookFolders=[];
 let managedBookFolders=[];
 let activeBookFolder="تمام کتابیں";
 const monthNames=["محرم الحرام","صفر المظفر","ربیع الاول","ربیع الآخر","جمادی الاولیٰ","جمادی الآخرۃ","رجب المرجب","شعبان المعظم","رمضان المبارک","شوال المکرم","ذوالقعدۃ الحرام","ذوالحجۃ الحرام"];
@@ -187,7 +187,7 @@ function makeLibraryRow(item){
   actions.append(remove);
   if(item.item_type==="book"){
    const moveFolder=document.createElement("select");moveFolder.className="action-button";moveFolder.setAttribute("aria-label","کتاب کا فولڈر تبدیل کریں");
-   const folderChoices=[...new Set([...defaultBookFolders,...publicLibraryItems.filter(x=>x.item_type==="book").map(x=>x.book_folder).filter(Boolean)])];
+   const folderChoices=[...new Set([...defaultBookFolders,...managedBookFolders,...publicLibraryItems.filter(x=>x.item_type==="book").map(x=>x.book_folder).filter(Boolean)])];
    folderChoices.forEach(folder=>{const option=document.createElement("option");option.value=folder;option.textContent=folder;moveFolder.append(option);});
    moveFolder.value=item.book_folder||"دیگر کتب";
    moveFolder.addEventListener("change",async()=>{moveFolder.disabled=true;const {error:folderError}=await supabaseClient.from("library_items").update({book_folder:moveFolder.value}).eq("id",item.id);if(folderError){alert("کتاب منتقل نہیں ہو سکی: "+folderError.message);moveFolder.value=item.book_folder||"دیگر کتب";moveFolder.disabled=false;return;}await loadPublicLibrary();});
