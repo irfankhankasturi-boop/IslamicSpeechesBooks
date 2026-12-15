@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075B48">
+<title>Islamic Speeches and Books | Irfan Raza Madani</title>
+<style>
+@font-face{font-family:Jameel;src:url('assets/fonts/JameelNooriNastaleeq.ttf') format('truetype');font-display:swap}
+:root{--green:#075b48;--deep:#064536;--gold:#d4b36a;--ivory:#fbf7ec;--ink:#18352d}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font-family:Jameel,'Noto Nastaliq Urdu',serif}
+header{background:linear-gradient(135deg,var(--deep),var(--green));color:white;padding:22px 18px 26px;border-radius:0 0 28px 28px;box-shadow:0 8px 25px #1235}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #d4b36a88;padding-bottom:14px}
+.brandmark{border:1px solid var(--gold);color:var(--gold);border-radius:14px;padding:8px 12px;font-size:24px}
+.author{font:600 13px Arial,sans-serif;color:#f4e6c5;direction:ltr;text-align:left}
+h1{font:700 clamp(25px,6vw,36px)/1.25 Arial,sans-serif;direction:ltr;text-align:center;color:#e5c77f;margin:24px 0 8px}
+.subtitle{text-align:center;color:#f7edda;font-size:18px}.tagline{text-align:center;color:#dfc991;font-size:14px}
+main{max-width:850px;margin:auto;padding:20px 16px 36px}
+.welcome{text-align:center;color:var(--green);font-size:23px;margin:4px 0 14px}
+.search{display:flex;gap:8px;background:white;border:1px solid #e4d8bd;border-radius:15px;padding:10px 14px;margin-bottom:18px}
+.search input{border:0;outline:0;width:100%;font:17px Jameel,serif;background:transparent}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{border:1px solid #d8c18d;background:#fffdf7;border-radius:17px;padding:18px 12px;text-align:center;color:var(--green);cursor:pointer;box-shadow:0 4px 12px #18352d0c}
+.tile .ico{font-size:27px;color:#a78336}.tile strong{display:block;font-size:19px}.tile small{font:12px Arial,sans-serif;color:#6f756e;direction:ltr;display:block;margin-top:4px}
+.panel{display:none;margin-top:18px;background:white;border:1px solid #e5d8b9;border-radius:16px;padding:16px}.panel.active{display:block}
+.panel h2{margin:0 0 10px;color:var(--green);font-size:22px}.items{display:grid;gap:8px}.item{padding:10px;border-radius:10px;background:#f7f3e8;display:flex;justify-content:space-between;gap:10px}
+.item span:last-child{font:12px Arial,sans-serif;color:#788078;direction:ltr}
+.about{margin-top:20px;background:var(--deep);color:#f8eed8;border-radius:17px;padding:17px;text-align:center}.about b{color:var(--gold);font:600 16px Arial,sans-serif}
+footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body>
+<header><div class="top"><div class="brandmark">۞</div><div class="author">Irfan Raza Madani</div></div>
+<h1>Islamic Speeches<br>and Books</h1><div class="subtitle">اسلامی بیانات و کتب</div><div class="tagline">A Digital Islamic Library</div></header>
+<main><div class="welcome">خوش آمدید</div>
+<div class="search"><span>⌕</span><input id="search" type="search" placeholder="کتاب یا بیان تلاش کریں۔۔۔ / Search books and speeches"></div>
+<div class="grid">
+<button class="tile" data-panel="speeches"><span class="ico">▤</span><strong>اسلامی بیانات</strong><small>Islamic Speeches</small></button>
+<button class="tile" data-panel="books"><span class="ico">▣</span><strong>اسلامی کتب</strong><small>Islamic Books</small></button>
+<button class="tile" data-panel="months"><span class="ico">☾</span><strong>ماہ وار بیانات</strong><small>Speeches by Islamic Month</small></button>
+<button class="tile" data-panel="library"><span class="ico">▥</span><strong>میری لائبریری</strong><small>My Library · Offline</small></button>
+<button class="tile" data-panel="downloads"><span class="ico">⇩</span><strong>ڈاؤن لوڈز</strong><small>Downloads</small></button>
+<button class="tile" data-panel="admin"><span class="ico">⚙</span><strong>ایڈمن پینل</strong><small>Admin Panel</small></button>
+</div>
+<section id="speeches" class="panel"><h2>اسلامی بیانات</h2><p>یہاں تمام اپلوڈ شدہ PDF بیانات دکھائی دیں گے۔</p></section>
+<section id="books" class="panel"><h2>اسلامی کتب</h2><p>یہاں کتابوں کی فہرست، تلاش اور PDF مطالعہ دستیاب ہوگا۔</p></section>
+<section id="months" class="panel"><h2>اسلامی مہینے</h2><div class="items" id="monthList"></div></section>
+<section id="library" class="panel"><h2>میری لائبریری</h2><p>موبائل میں محفوظ کی گئی کتابیں اور بیانات یہاں نظر آئیں گے۔</p></section>
+<section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p></section>
+<section id="admin" class="panel"><h2>ایڈمن پینل</h2><p>ایڈمن لاگ اِن اور محفوظ اپلوڈ کی سہولت بیک اینڈ کنفیگریشن کے بعد فعال کی جائے گی۔</p></section>
+<div class="about"><b>About Me</b><div style="font-size:20px;margin-top:7px">عرفان رضا مدنی</div><div style="font:13px Arial,sans-serif;margin-top:5px">Irfan Raza Madani</div></div>
+</main><footer>علم حاصل کریں، علم پھیلائیں</footer>
+<script>
+const months=['محرم الحرام','صفر المظفر','ربیع الاول','ربیع الآخر','جمادی الاولیٰ','جمادی الآخرۃ','رجب المرجب','شعبان المعظم','رمضان المبارک','شوال المکرم','ذوالقعدۃ الحرام','ذوالحجۃ الحرام'];
+document.getElementById('monthList').innerHTML=months.map((m,i)=>'<div class="item"><span>'+m+'</span><span>'+(i+1)+'/12</span></div>').join('');
+document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.panel).classList.add('active');document.getElementById(b.dataset.panel).scrollIntoView({behavior:'smooth',block:'nearest'});}));
+document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();document.querySelectorAll('.item').forEach(el=>el.style.display=el.textContent.toLocaleLowerCase().includes(q)?'flex':'none');});
+</script></body></html>
