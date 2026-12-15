@@ -111,9 +111,11 @@ function makeLibraryRow(item){
  const actions=document.createElement("div");actions.className="item-actions";
  const open=document.createElement("a");open.className="action-link primary";open.href=url;open.target="_blank";open.rel="noopener";open.textContent="PDF کھولیں";
  const download=document.createElement("a");download.className="action-link";download.textContent="ڈاؤن لوڈ";
- const safeName=(item.title||"document").replace(/[\\/:*?"<>|]/g,"-").trim()||"document";
- const downloadUrl=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path,{download:safeName+".pdf"}).data.publicUrl;
- download.href=downloadUrl;download.rel="noopener";download.setAttribute("aria-label","PDF فائل ڈاؤن لوڈ کریں");
+ const safeName=(item.title||"document").replace(/[\\/:*?"<>|]/g,"-").replace(/\\s+/g," ").trim()||"document";
+ const rawDownloadUrl=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;
+ const downloadUrl=new URL(rawDownloadUrl);
+ downloadUrl.searchParams.set("download",safeName+".pdf");
+ download.href=downloadUrl.toString();download.rel="noopener";download.setAttribute("aria-label","PDF فائل ڈاؤن لوڈ کریں");
  const save=document.createElement("button");save.type="button";save.className="action-button";save.textContent="آف لائن محفوظ کریں";
  save.addEventListener("click",async()=>{
    save.disabled=true;save.textContent="محفوظ ہو رہا ہے۔۔۔";
