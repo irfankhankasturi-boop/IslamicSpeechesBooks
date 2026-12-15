@@ -55,7 +55,8 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
 <script>
-let supabaseClient = null;\nlet publicLibraryItems = [];\nconst offlineMetaKey = "irfanIslamicLibraryOfflineV1";\nconst offlineCacheName = "irfan-islamic-library-pdfs-v1";
+let supabaseClient = null;
+let publicLibraryItems = [];\nconst offlineMetaKey = "irfanIslamicLibraryOfflineV1";\nconst offlineCacheName = "irfan-islamic-library-pdfs-v1";
 const backendStatus = document.getElementById("backendStatus");
 if (window.supabase && window.SUPABASE_CONFIG) {
   supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
@@ -121,16 +122,30 @@ async function renderSavedLibrary(){
  const list=document.getElementById("savedList");if(!list)return;list.replaceChildren();
  const saved=getOfflineItems();
  if(!saved.length){list.textContent="ابھی کوئی PDF آف لائن محفوظ نہیں کی گئی۔";return;}
- saved.forEach(item=>{
+ for (const item of saved) {
    const row=document.createElement("div");row.className="item";
    const title=document.createElement("span");title.textContent=item.title;
    const actions=document.createElement("span");actions.style.display="flex";actions.style.gap="10px";
    const open=document.createElement("a");open.href=item.url;open.target="_blank";open.rel="noopener";open.textContent="PDF کھولیں";
-   try{const cache=await caches.open(offlineCacheName);const cached=await cache.match(item.url);if(cached){const blob=await cached.blob();open.href=URL.createObjectURL(blob);open.removeAttribute("target");open.textContent="آف لائن کھولیں";}}catch(e){}
+   try{
+     const cache=await caches.open(offlineCacheName);
+     const cached=await cache.match(item.url);
+     if(cached){
+       const blob=await cached.blob();
+       open.href=URL.createObjectURL(blob);
+       open.removeAttribute("target");
+       open.textContent="آف لائن کھولیں";
+     }
+   }catch(e){}
    const remove=document.createElement("button");remove.type="button";remove.textContent="ہٹائیں";
-   remove.addEventListener("click",async()=>{const cache=await caches.open(offlineCacheName);await cache.delete(item.url);setOfflineItems(getOfflineItems().filter(x=>x.id!==item.id));renderSavedLibrary();});
+   remove.addEventListener("click",async()=>{
+     const cache=await caches.open(offlineCacheName);
+     await cache.delete(item.url);
+     setOfflineItems(getOfflineItems().filter(x=>x.id!==item.id));
+     renderSavedLibrary();
+   });
    actions.append(open,remove);row.append(title,actions);list.append(row);
- });
+ }
 }
 function showMonthSpeeches(month){
  const list=document.getElementById("monthSpeeches");list.replaceChildren();
