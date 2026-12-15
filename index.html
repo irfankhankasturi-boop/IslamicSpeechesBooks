@@ -44,8 +44,8 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 </div>
 <section id="speeches" class="panel"><h2>اسلامی بیانات</h2><div class="items" id="speechesList"><p>بیانات لوڈ ہو رہے ہیں۔۔۔</p></div></section>
 <section id="books" class="panel"><h2>اسلامی کتب</h2><div class="items" id="booksList"><p>کتب لوڈ ہو رہی ہیں۔۔۔</p></div></section>
-<section id="months" class="panel"><h2>اسلامی مہینے</h2><div class="items" id="monthList"></div></section>
-<section id="library" class="panel"><h2>میری لائبریری</h2><p>موبائل میں محفوظ کی گئی کتابیں اور بیانات یہاں نظر آئیں گے۔</p></section>
+<section id="months" class="panel"><h2>اسلامی مہینوں کے بیانات</h2><p>کسی مہینے کا انتخاب کریں:</p><div class="grid" id="monthList"></div><div class="items" id="monthSpeeches" style="margin-top:14px"></div></section>
+<section id="library" class="panel"><h2>میری لائبریری</h2><p>یہاں وہ PDFs ہوں گی جنہیں آپ نے آف لائن مطالعے کے لیے محفوظ کیا ہے۔</p><div class="items" id="savedList"></div></section>
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p></section>
 <section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p>
 <div id="adminLogin"><p>صرف مجاز ایڈمن لاگ اِن کریں۔</p><input id="adminEmail" type="email" placeholder="Admin Gmail" autocomplete="username"><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="tile" id="adminSignIn">ایڈمن لاگ اِن</button><p id="adminMessage" role="status"></p></div>
@@ -55,7 +55,7 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
 <script>
-let supabaseClient = null;
+let supabaseClient = null;\nlet publicLibraryItems = [];\nconst offlineMetaKey = "irfanIslamicLibraryOfflineV1";\nconst offlineCacheName = "irfan-islamic-library-pdfs-v1";
 const backendStatus = document.getElementById("backendStatus");
 if (window.supabase && window.SUPABASE_CONFIG) {
   supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
@@ -95,21 +95,68 @@ document.getElementById("uploadPdf").addEventListener("click",async()=>{
  await loadPublicLibrary();
 });
 if(supabaseClient){supabaseClient.auth.onAuthStateChange(()=>{setTimeout(refreshAdminState,0);});refreshAdminState();}
+function getOfflineItems(){try{return JSON.parse(localStorage.getItem(offlineMetaKey)||"[]");}catch(e){return [];}}
+function setOfflineItems(items){localStorage.setItem(offlineMetaKey,JSON.stringify(items));}
+function makeLibraryRow(item){
+ const url=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;
+ const row=document.createElement("div");row.className="item";
+ const title=document.createElement("span");title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
+ const actions=document.createElement("span");actions.style.display="flex";actions.style.gap="10px";actions.style.flexWrap="wrap";
+ const open=document.createElement("a");open.href=url;open.target="_blank";open.rel="noopener";open.textContent="PDF کھولیں";
+ const download=document.createElement("a");download.href=url;download.target="_blank";download.rel="noopener";download.download=(item.title||"document")+".pdf";download.textContent="ڈاؤن لوڈ";
+ const save=document.createElement("button");save.type="button";save.textContent="آف لائن محفوظ کریں";
+ save.addEventListener("click",async()=>{
+   save.disabled=true;save.textContent="محفوظ ہو رہا ہے۔۔۔";
+   try{
+     const response=await fetch(url,{mode:"cors"});
+     if(!response.ok)throw new Error("PDF حاصل نہیں ہو سکی");
+     const cache=await caches.open(offlineCacheName);await cache.put(url,response.clone());
+     const saved=getOfflineItems().filter(x=>x.id!==item.id);saved.push({...item,url});setOfflineItems(saved);
+     save.textContent="محفوظ ہوگئی ✓";renderSavedLibrary();
+   }catch(err){save.disabled=false;save.textContent="دوبارہ کوشش کریں";alert("آف لائن محفوظ نہیں ہو سکی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔");}
+ });
+ actions.append(open,download,save);row.append(title,actions);return row;
+}
+function renderSavedLibrary(){
+ const list=document.getElementById("savedList");if(!list)return;list.replaceChildren();
+ const saved=getOfflineItems();
+ if(!saved.length){list.textContent="ابھی کوئی PDF آف لائن محفوظ نہیں کی گئی۔";return;}
+ saved.forEach(item=>{
+   const row=document.createElement("div");row.className="item";
+   const title=document.createElement("span");title.textContent=item.title;
+   const actions=document.createElement("span");actions.style.display="flex";actions.style.gap="10px";
+   const open=document.createElement("a");open.href=item.url;open.target="_blank";open.rel="noopener";open.textContent="آن لائن کھولیں";
+   const remove=document.createElement("button");remove.type="button";remove.textContent="ہٹائیں";
+   remove.addEventListener("click",async()=>{const cache=await caches.open(offlineCacheName);await cache.delete(item.url);setOfflineItems(getOfflineItems().filter(x=>x.id!==item.id));renderSavedLibrary();});
+   actions.append(open,remove);row.append(title,actions);list.append(row);
+ });
+}
+function showMonthSpeeches(month){
+ const list=document.getElementById("monthSpeeches");list.replaceChildren();
+ const matches=publicLibraryItems.filter(x=>x.item_type==="speech"&&x.islamic_month===month);
+ if(!matches.length){list.textContent="اس مہینے کے لیے ابھی کوئی بیان موجود نہیں۔";return;}
+ matches.forEach(x=>list.append(makeLibraryRow(x)));
+}
 async function loadPublicLibrary() {
   if (!supabaseClient) { if (backendStatus) backendStatus.textContent = "Supabase کنفیگریشن دستیاب نہیں۔"; return; }
   const { data, error } = await supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path").eq("is_published", true).order("created_at", {ascending:false});
   if (error) { if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+error.message; return; }
+  publicLibraryItems=data||[];
   if (backendStatus) backendStatus.textContent = "Supabase سے رابطہ کامیاب ہے۔";
-  const makeRow = item => { const url = supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl; const row=document.createElement("div"); row.className="item"; const title=document.createElement("span"); title.textContent=item.title; const link=document.createElement("a"); link.href=url; link.target="_blank"; link.rel="noopener"; link.textContent="PDF کھولیں"; row.append(title,link); return row; };
   const speechList=document.getElementById("speechesList"), bookList=document.getElementById("booksList");
   speechList.replaceChildren(); bookList.replaceChildren();
-  data.filter(x=>x.item_type==="speech").forEach(x=>speechList.append(makeRow(x)));
-  data.filter(x=>x.item_type==="book").forEach(x=>bookList.append(makeRow(x)));
+  publicLibraryItems.filter(x=>x.item_type==="speech").forEach(x=>speechList.append(makeLibraryRow(x)));
+  publicLibraryItems.filter(x=>x.item_type==="book").forEach(x=>bookList.append(makeLibraryRow(x)));
   if (!speechList.children.length) speechList.textContent="ابھی کوئی بیان اپلوڈ نہیں ہوا۔";
   if (!bookList.children.length) bookList.textContent="ابھی کوئی کتاب اپلوڈ نہیں ہوئی۔";
+  renderSavedLibrary();
+  renderMonthButtons();
+}
+function renderMonthButtons(){
+ const list=document.getElementById("monthList");list.replaceChildren();
+ months.forEach((month,i)=>{const button=document.createElement("button");button.type="button";button.className="tile";button.innerHTML="<strong>"+month+"</strong><small>"+(i+1)+"/12</small>";button.addEventListener("click",()=>showMonthSpeeches(month));list.append(button);});
 }
 const months=['محرم الحرام','صفر المظفر','ربیع الاول','ربیع الآخر','جمادی الاولیٰ','جمادی الآخرۃ','رجب المرجب','شعبان المعظم','رمضان المبارک','شوال المکرم','ذوالقعدۃ الحرام','ذوالحجۃ الحرام'];
-document.getElementById('monthList').innerHTML=months.map((m,i)=>'<div class="item"><span>'+m+'</span><span>'+(i+1)+'/12</span></div>').join('');
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.panel).classList.add('active');document.getElementById(b.dataset.panel).scrollIntoView({behavior:'smooth',block:'nearest'});}));
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();document.querySelectorAll('.item').forEach(el=>el.style.display=el.textContent.toLocaleLowerCase().includes(q)?'flex':'none');});
 loadPublicLibrary();
