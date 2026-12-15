@@ -110,25 +110,10 @@ function makeLibraryRow(item){
  const title=document.createElement("div");title.className="item-title";title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
  const actions=document.createElement("div");actions.className="item-actions";
  const open=document.createElement("a");open.className="action-link primary";open.href=url;open.target="_blank";open.rel="noopener";open.textContent="PDF کھولیں";
- const download=document.createElement("button");download.type="button";download.className="action-button";download.textContent="ڈاؤن لوڈ";
+ const download=document.createElement("a");download.className="action-link";download.textContent="ڈاؤن لوڈ";
  const safeName=(item.title||"document").replace(/[\\/:*?"<>|]/g,"-").trim()||"document";
- download.addEventListener("click",async()=>{
-   download.disabled=true;download.textContent="ڈاؤن لوڈ ہو رہا ہے۔۔۔";
-   try{
-     const {data,error}=await supabaseClient.storage.from("library-pdfs").download(item.storage_path);
-     if(error)throw error;
-     if(!(data instanceof Blob))throw new Error("PDF فائل موصول نہیں ہوئی");
-     const objectUrl=URL.createObjectURL(data);
-     const link=document.createElement("a");
-     link.href=objectUrl;link.download=safeName+".pdf";link.style.display="none";
-     document.body.appendChild(link);link.click();link.remove();
-     setTimeout(()=>URL.revokeObjectURL(objectUrl),120000);
-     download.textContent="ڈاؤن لوڈ شروع ہوگیا ✓";
-   }catch(err){
-     download.textContent="دوبارہ کوشش کریں";
-     alert("ڈاؤن لوڈ نہیں ہو سکا: "+(err.message||"انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔"));
-   }finally{download.disabled=false;}
- });
+ const downloadUrl=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path,{download:safeName+".pdf"}).data.publicUrl;
+ download.href=downloadUrl;download.rel="noopener";download.setAttribute("aria-label","PDF فائل ڈاؤن لوڈ کریں");
  const save=document.createElement("button");save.type="button";save.className="action-button";save.textContent="آف لائن محفوظ کریں";
  save.addEventListener("click",async()=>{
    save.disabled=true;save.textContent="محفوظ ہو رہا ہے۔۔۔";
