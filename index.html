@@ -64,6 +64,7 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 let supabaseClient = null;
 let publicLibraryItems = [];
 let libraryLoaded = false;
+let libraryLoadError = "";
 const offlineMetaKey = "irfanIslamicLibraryOfflineV1";
 const offlineCacheName = "irfan-islamic-library-pdfs-v1";
 const backendStatus = document.getElementById("backendStatus");
@@ -168,9 +169,10 @@ function showMonthSpeeches(month){
  matches.forEach(x=>list.append(makeLibraryRow(x)));
 }
 async function loadPublicLibrary() {
-  if (!supabaseClient) { if (backendStatus) backendStatus.textContent = "Supabase کنفیگریشن دستیاب نہیں۔"; return; }
+  if (!supabaseClient) { libraryLoadError="Supabase کنفیگریشن نہیں ملی۔"; if (backendStatus) backendStatus.textContent = libraryLoadError; renderSearchResults(); return; }
   const { data, error } = await supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path").eq("is_published", true).order("created_at", {ascending:false});
-  if (error) { if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+error.message; renderSearchResults(); return; }
+  if (error) { libraryLoadError=error.message || "ڈیٹا لوڈ کرنے میں مسئلہ ہے۔"; if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+libraryLoadError; renderSearchResults(); return; }
+  libraryLoadError="";
   publicLibraryItems=data||[];
   libraryLoaded=true;
   if (backendStatus) backendStatus.textContent = "Supabase سے رابطہ کامیاب ہے۔";
@@ -208,7 +210,8 @@ function renderSearchResults(){
  panel.classList.add("active");
  if(!libraryLoaded){
   const msg=document.createElement("p");
-  msg.textContent="کتب کی فہرست لوڈ ہو رہی ہے، براہِ کرم چند لمحے انتظار کریں۔";
+  msg.className="empty-state";
+  msg.textContent=libraryLoadError ? "کتب لوڈ نہیں ہو سکیں: "+libraryLoadError : "کتب کی فہرست لوڈ ہو رہی ہے، براہِ کرم چند لمحے انتظار کریں۔";
   list.append(msg);return;
  }
  const terms=q.split(" ").filter(Boolean);
