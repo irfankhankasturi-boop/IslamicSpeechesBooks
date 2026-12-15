@@ -66,7 +66,7 @@ async function refreshAdminState(){
  if(!supabaseClient)return;
  const {data:{session}}=await supabaseClient.auth.getSession();
  if(!session){adminLogin.hidden=false;adminTools.hidden=true;return;}
- const {data,isError}=await supabaseClient.rpc("is_library_admin");
+ const {data,error}=await supabaseClient.rpc("is_library_admin");
  if(isError||data!==true){await supabaseClient.auth.signOut();adminLogin.hidden=false;adminTools.hidden=true;adminMessage.textContent="اس اکاؤنٹ کو ایڈمن اجازت حاصل نہیں۔";return;}
  adminLogin.hidden=true;adminTools.hidden=false;
 }
@@ -98,7 +98,7 @@ if(supabaseClient){supabaseClient.auth.onAuthStateChange(()=>{setTimeout(refresh
 async function loadPublicLibrary() {
   if (!supabaseClient) { if (backendStatus) backendStatus.textContent = "Supabase کنفیگریشن دستیاب نہیں۔"; return; }
   const { data, error } = await supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path").eq("is_published", true).order("created_at", {ascending:false});
-  if (error) { if (backendStatus) backendStatus.textContent = "Supabase تیار ہے؛ ڈیٹابیس ٹیبل بنانے کا مرحلہ باقی ہے۔"; return; }
+  if (error) { if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+error.message; return; }
   if (backendStatus) backendStatus.textContent = "Supabase سے رابطہ کامیاب ہے۔";
   const makeRow = item => { const url = supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl; const row=document.createElement("div"); row.className="item"; const title=document.createElement("span"); title.textContent=item.title; const link=document.createElement("a"); link.href=url; link.target="_blank"; link.rel="noopener"; link.textContent="PDF کھولیں"; row.append(title,link); return row; };
   const speechList=document.getElementById("speechesList"), bookList=document.getElementById("booksList");
