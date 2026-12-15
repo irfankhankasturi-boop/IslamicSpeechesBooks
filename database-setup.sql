@@ -42,6 +42,12 @@ $$;
 revoke all on function public.is_library_admin() from public;
 grant execute on function public.is_library_admin() to anon, authenticated;
 
+-- SQL privileges are separate from RLS policies; grant table access explicitly.
+grant usage on schema public to anon, authenticated;
+grant select on public.library_items to anon, authenticated;
+grant insert, update, delete on public.library_items to authenticated;
+grant select on public.app_admins to authenticated;
+
 alter table public.app_admins enable row level security;
 alter table public.library_items enable row level security;
 
