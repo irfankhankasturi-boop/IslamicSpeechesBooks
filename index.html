@@ -56,7 +56,9 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <script src="./supabase-config.js"></script>
 <script>
 let supabaseClient = null;
-let publicLibraryItems = [];\nconst offlineMetaKey = "irfanIslamicLibraryOfflineV1";\nconst offlineCacheName = "irfan-islamic-library-pdfs-v1";
+let publicLibraryItems = [];
+const offlineMetaKey = "irfanIslamicLibraryOfflineV1";
+const offlineCacheName = "irfan-islamic-library-pdfs-v1";
 const backendStatus = document.getElementById("backendStatus");
 if (window.supabase && window.SUPABASE_CONFIG) {
   supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
