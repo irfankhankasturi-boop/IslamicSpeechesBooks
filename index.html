@@ -42,18 +42,39 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <button class="tile" data-panel="downloads"><span class="ico">⇩</span><strong>ڈاؤن لوڈز</strong><small>Downloads</small></button>
 <button class="tile" data-panel="admin"><span class="ico">⚙</span><strong>ایڈمن پینل</strong><small>Admin Panel</small></button>
 </div>
-<section id="speeches" class="panel"><h2>اسلامی بیانات</h2><p>یہاں تمام اپلوڈ شدہ PDF بیانات دکھائی دیں گے۔</p></section>
-<section id="books" class="panel"><h2>اسلامی کتب</h2><p>یہاں کتابوں کی فہرست، تلاش اور PDF مطالعہ دستیاب ہوگا۔</p></section>
+<section id="speeches" class="panel"><h2>اسلامی بیانات</h2><div class="items" id="speechesList"><p>بیانات لوڈ ہو رہے ہیں۔۔۔</p></div></section>
+<section id="books" class="panel"><h2>اسلامی کتب</h2><div class="items" id="booksList"><p>کتب لوڈ ہو رہی ہیں۔۔۔</p></div></section>
 <section id="months" class="panel"><h2>اسلامی مہینے</h2><div class="items" id="monthList"></div></section>
 <section id="library" class="panel"><h2>میری لائبریری</h2><p>موبائل میں محفوظ کی گئی کتابیں اور بیانات یہاں نظر آئیں گے۔</p></section>
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p></section>
-<section id="admin" class="panel"><h2>ایڈمن پینل</h2><p>ایڈمن لاگ اِن اور محفوظ اپلوڈ کی سہولت بیک اینڈ کنفیگریشن کے بعد فعال کی جائے گی۔</p></section>
+<section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p><p>محفوظ ایڈمن لاگ اِن اور PDF اپلوڈ اگلے مرحلے میں فعال ہوں گے۔</p></section>
 <div class="about"><b>About Me</b><div style="font-size:20px;margin-top:7px">عرفان رضا مدنی</div><div style="font:13px Arial,sans-serif;margin-top:5px">Irfan Raza Madani</div></div>
 </main><footer>علم حاصل کریں، علم پھیلائیں</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
 <script>
+let supabaseClient = null;
+const backendStatus = document.getElementById("backendStatus");
+if (window.supabase && window.SUPABASE_CONFIG) {
+  supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
+}
+async function loadPublicLibrary() {
+  if (!supabaseClient) { if (backendStatus) backendStatus.textContent = "Supabase کنفیگریشن دستیاب نہیں۔"; return; }
+  const { data, error } = await supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path").eq("is_published", true).order("created_at", {ascending:false});
+  if (error) { if (backendStatus) backendStatus.textContent = "Supabase تیار ہے؛ ڈیٹابیس ٹیبل بنانے کا مرحلہ باقی ہے۔"; return; }
+  if (backendStatus) backendStatus.textContent = "Supabase سے رابطہ کامیاب ہے۔";
+  const makeRow = item => { const url = supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl; const row=document.createElement("div"); row.className="item"; const title=document.createElement("span"); title.textContent=item.title; const link=document.createElement("a"); link.href=url; link.target="_blank"; link.rel="noopener"; link.textContent="PDF کھولیں"; row.append(title,link); return row; };
+  const speechList=document.getElementById("speechesList"), bookList=document.getElementById("booksList");
+  speechList.replaceChildren(); bookList.replaceChildren();
+  data.filter(x=>x.item_type==="speech").forEach(x=>speechList.append(makeRow(x)));
+  data.filter(x=>x.item_type==="book").forEach(x=>bookList.append(makeRow(x)));
+  if (!speechList.children.length) speechList.textContent="ابھی کوئی بیان اپلوڈ نہیں ہوا۔";
+  if (!bookList.children.length) bookList.textContent="ابھی کوئی کتاب اپلوڈ نہیں ہوئی۔";
+}
 const months=['محرم الحرام','صفر المظفر','ربیع الاول','ربیع الآخر','جمادی الاولیٰ','جمادی الآخرۃ','رجب المرجب','شعبان المعظم','رمضان المبارک','شوال المکرم','ذوالقعدۃ الحرام','ذوالحجۃ الحرام'];
 document.getElementById('monthList').innerHTML=months.map((m,i)=>'<div class="item"><span>'+m+'</span><span>'+(i+1)+'/12</span></div>').join('');
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.panel).classList.add('active');document.getElementById(b.dataset.panel).scrollIntoView({behavior:'smooth',block:'nearest'});}));
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();document.querySelectorAll('.item').forEach(el=>el.style.display=el.textContent.toLocaleLowerCase().includes(q)?'flex':'none');});
+loadPublicLibrary();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script></body></html>
