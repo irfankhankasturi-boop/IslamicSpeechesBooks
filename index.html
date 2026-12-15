@@ -63,6 +63,7 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <script>
 let supabaseClient = null;
 let publicLibraryItems = [];
+let libraryLoaded = false;
 const offlineMetaKey = "irfanIslamicLibraryOfflineV1";
 const offlineCacheName = "irfan-islamic-library-pdfs-v1";
 const backendStatus = document.getElementById("backendStatus");
@@ -169,8 +170,9 @@ function showMonthSpeeches(month){
 async function loadPublicLibrary() {
   if (!supabaseClient) { if (backendStatus) backendStatus.textContent = "Supabase کنفیگریشن دستیاب نہیں۔"; return; }
   const { data, error } = await supabaseClient.from("library_items").select("id,item_type,title,islamic_month,storage_path").eq("is_published", true).order("created_at", {ascending:false});
-  if (error) { if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+error.message; return; }
+  if (error) { if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+error.message; renderSearchResults(); return; }
   publicLibraryItems=data||[];
+  libraryLoaded=true;
   if (backendStatus) backendStatus.textContent = "Supabase سے رابطہ کامیاب ہے۔";
   const speechList=document.getElementById("speechesList"), bookList=document.getElementById("booksList");
   speechList.replaceChildren(); bookList.replaceChildren();
@@ -190,20 +192,36 @@ document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',
 document.getElementById('aboutButton').addEventListener('click',()=>{const panel=document.getElementById('aboutPanel');document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));panel.classList.add('active');document.getElementById('aboutButton').setAttribute('aria-expanded','true');panel.scrollIntoView({behavior:'smooth',block:'start'});});
 function normalizeSearchText(value){
  return String(value||"").toLocaleLowerCase()
-  .replace(/[ًٌٍَُِّْـٰ]/g,"")
-  .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ی").replace(/ك/g,"ک")
-  .replace(/\s+/g," ").trim();
+  .normalize("NFKD")
+  .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"")
+  .replace(/[أإآٱ]/g,"ا").replace(/[ىی]/g,"ی").replace(/ك/g,"ک")
+  .replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
 }
-document.getElementById("search").addEventListener("input",e=>{
- const q=normalizeSearchText(e.target.value);
+function renderSearchResults(){
+ const input=document.getElementById("search");
  const panel=document.getElementById("searchResults");
  const list=document.getElementById("searchResultsList");
- if(!q){panel.classList.remove("active");list.replaceChildren();return;}
+ const q=normalizeSearchText(input.value);
+ list.replaceChildren();
+ if(!q){panel.classList.remove("active");return;}
  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
  panel.classList.add("active");
- list.replaceChildren();
- const matches=publicLibraryItems.filter(item=>normalizeSearchText(item.title).includes(q));
- if(!matches.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="اس نام سے کوئی کتاب یا بیان نہیں ملا۔ عنوان کے چند الفاظ دوبارہ چیک کریں۔";list.append(empty);return;}
+ if(!libraryLoaded){
+  const msg=document.createElement("p");
+  msg.textContent="کتب کی فہرست لوڈ ہو رہی ہے، براہِ کرم چند لمحے انتظار کریں۔";
+  list.append(msg);return;
+ }
+ const terms=q.split(" ").filter(Boolean);
+ const matches=publicLibraryItems.filter(item=>{
+  const title=normalizeSearchText(item.title);
+  return title.includes(q)||terms.every(term=>title.includes(term));
+ });
+ if(!matches.length){
+  const empty=document.createElement("p");
+  empty.className="empty-state";
+  empty.textContent="یہ عنوان نہیں ملا۔ کتاب کے نام کے مزید درست الفاظ لکھ کر تلاش کریں۔";
+  list.append(empty);return;
+ }
  matches.forEach(item=>{
   const row=makeLibraryRow(item);
   const type=document.createElement("small");
@@ -212,6 +230,10 @@ document.getElementById("search").addEventListener("input",e=>{
   row.insertBefore(type,row.firstChild);
   list.append(row);
  });
+}
+document.getElementById("search").addEventListener("input",renderSearchResults);
+document.getElementById("search").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){e.preventDefault();renderSearchResults();document.getElementById("searchResults").scrollIntoView({behavior:"smooth",block:"start"});}
 });
 loadPublicLibrary();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
