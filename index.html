@@ -373,27 +373,6 @@ document.getElementById("viewerShowPageFavorites").addEventListener("click",()=>
 });
 
 let activePdfRenderTask=null;
-function normalizePdfSearchText(value){
- return String(value||"").toLocaleLowerCase()
-  .normalize("NFKC")
-  .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,"")
-  .replace(/[\u064B-\u065F\u0670\u0640]/g,"")
-  .replace(/[أإآٱ]/g,"ا").replace(/[ىی]/g,"ی").replace(/ك/g,"ک")
-  .replace(/[ۀة]/g,"ہ").replace(/ؤ/g,"و")
-  .replace(/[^\u0600-\u06FFa-z0-9]+/gi,"");
-}
-function pdfSearchAliases(value){
- const normalized=normalizePdfSearchText(value);
- const aliases=new Set([normalized]);
- const aliasPairs=[["آپریٹر","operator"],["اپریٹر","operator"],["operator","آپریٹر"],["کمپیوٹر","computer"],["computer","کمپیوٹر"]];
- for(const [urdu,english] of aliasPairs){
-  const u=normalizePdfSearchText(urdu),e=normalizePdfSearchText(english);
-  if(normalized===u||normalized===e||normalized.includes(u)||normalized.includes(e)){
-   aliases.add(u);aliases.add(e);
-  }
- }
- return [...aliases].filter(Boolean);
-}
 async function renderPdfViewerPage(){
  if(!activePdf)return;
  const pdfAtStart=activePdf;
