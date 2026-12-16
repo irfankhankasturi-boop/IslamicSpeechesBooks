@@ -63,6 +63,7 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
 <button class="tile" data-panel="opportunities"><span class="ico">✦</span><strong>مواقع کے بیانات</strong><small>Speeches by Special Occasions</small></button>
 <button class="tile" data-panel="naats"><span class="ico">❀</span><strong>تحریری نعتیں</strong><small>Written Naats</small></button>
 <button class="tile" data-panel="library"><span class="ico">▥</span><strong>میری لائبریری</strong><small>My Library · Offline</small></button>
+<button class="tile" data-panel="pdfPageFavorites"><span class="ico">★</span><strong>پسندیدہ صفحات</strong><small>Favorite PDF Pages</small></button>
 <button class="tile" data-panel="downloads"><span class="ico">⇩</span><strong>ڈاؤن لوڈز</strong><small>Downloads</small></button>
 <button class="tile" data-panel="recent"><span class="ico">◷</span><strong>حال ہی میں دیکھی گئی</strong><small>Recently Viewed</small></button>
 <button class="tile" data-panel="updates"><span class="ico">♧</span><strong>نئی اپڈیٹس</strong><small>New Content Alerts</small></button>
@@ -102,6 +103,7 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
 <section id="opportunities" class="panel"><h2>مواقع کے بیانات</h2><p>کسی موقع کا انتخاب کریں:</p><div class="grid" id="opportunityList"></div><div class="items" id="opportunitySpeeches" style="margin-top:14px"></div></section>
 <section id="naats" class="panel"><h2>تحریری نعتیں</h2><div class="item-actions" style="margin-bottom:12px"><button type="button" class="action-button primary" id="showAllNaats">تمام نعتیں</button><button type="button" class="action-button" id="showFavoriteNaats">پسندیدہ نعتیں ★</button></div><div class="search"><span>⌕</span><input id="naatSearch" type="search" placeholder="نعت کا عنوان یا اشعار تلاش کریں۔۔۔"></div><div class="items" id="naatList"><p class="empty-state">نعتیں لوڈ ہو رہی ہیں۔۔۔</p></div><div id="naatReader" class="naat-reader" hidden><h3 id="naatReaderTitle" class="naat-card-title"></h3><div id="naatReaderContent" class="naat-content"></div><div class="item-actions" style="margin-top:14px"><button type="button" class="action-button" id="previousNaat">پچھلی نعت</button><button type="button" class="action-button" id="nextNaat">اگلی نعت</button><button type="button" class="action-button" id="toggleReaderFavorite">پسندیدہ میں شامل ★</button></div><div class="item-actions" style="margin-top:10px"><button type="button" class="action-button primary" id="copyNaat">متن کاپی کریں</button><button type="button" class="action-button" id="shareNaat">شیئر کریں</button></div><p id="naatReaderMessage" role="status"></p></div></section>
 <section id="library" class="panel"><h2>میری لائبریری</h2><p>یہاں وہ PDFs ہوں گی جنہیں آپ نے آف لائن مطالعے کے لیے محفوظ کیا ہے۔</p><div class="items" id="savedList"></div></section>
+<section id="pdfPageFavorites" class="panel"><h2>پسندیدہ صفحات ★</h2><p>آپ کی تمام کتابوں کے محفوظ صفحات یہاں ایک جگہ دکھائی دیں گے۔</p><div class="items" id="allPdfPageFavoritesList"></div></section>
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p><div class="items" id="downloadStatusList"></div></section>
 <section id="recent" class="panel"><h2>حال ہی میں دیکھی گئی چیزیں</h2><p>آپ کی حالیہ مطالعہ کردہ کتابیں اور بیانات اس ڈیوائس پر محفوظ رہیں گے۔</p><div class="items" id="recentList"></div></section>
 <section id="updates" class="panel"><h2>نئی اپڈیٹس اور اطلاع</h2><p>نئے مواد کی اطلاع حاصل کرنے کے لیے براؤزر کی اجازت دیں۔ اطلاع ایپ کھولنے پر نئے مواد کی جانچ کرے گی۔</p><button type="button" class="action-button primary" id="enableNotifications">نئی اپڈیٹس کی اطلاع فعال کریں</button><p id="notificationStatus" role="status"></p><div class="items" id="newContentList"></div></section>
@@ -325,6 +327,38 @@ function getCurrentPdfFavorites(){
  const pages=pdfPageFavorites[activePdfItem.id];
  return Array.isArray(pages)?pages:[];
 }
+function renderAllPdfPageFavorites(){
+ const list=document.getElementById("allPdfPageFavoritesList");
+ if(!list)return;
+ list.replaceChildren();
+ const entries=[];
+ Object.entries(pdfPageFavorites||{}).forEach(([itemId,pages])=>{
+  if(!Array.isArray(pages))return;
+  const item=publicLibraryItems.find(x=>String(x.id)===String(itemId)&&x.item_type==="book");
+  if(!item)return;
+  pages.forEach(pageNo=>entries.push({item,pageNo:Number(pageNo)}));
+ });
+ entries.sort((a,b)=>String(a.item.title||"").localeCompare(String(b.item.title||""),"ur")||a.pageNo-b.pageNo);
+ if(!entries.length){
+  const empty=document.createElement("p");empty.className="empty-state";empty.textContent="ابھی کوئی پسندیدہ صفحہ محفوظ نہیں۔ کتاب کھول کر پسندیدہ صفحہ ☆ دبائیں۔";list.append(empty);return;
+ }
+ entries.forEach(({item,pageNo})=>{
+  const row=document.createElement("article");row.className="item";
+  const title=document.createElement("strong");title.className="item-title";title.textContent=item.title+" — صفحہ "+pageNo;
+  const actions=document.createElement("div");actions.className="item-actions";
+  const open=document.createElement("button");open.type="button";open.className="action-button primary";open.textContent="صفحہ کھولیں";
+  open.addEventListener("click",()=>{pdfBookmarks[item.id]=pageNo;try{localStorage.setItem(bookmarkStorageKey,JSON.stringify(pdfBookmarks));}catch(e){}openPdfItem(item);});
+  const remove=document.createElement("button");remove.type="button";remove.className="action-button";remove.textContent="پسندیدہ سے ہٹائیں";
+  remove.addEventListener("click",()=>{
+   const pages=Array.isArray(pdfPageFavorites[item.id])?pdfPageFavorites[item.id]:[];
+   pdfPageFavorites[item.id]=pages.filter(n=>Number(n)!==pageNo);
+   if(!pdfPageFavorites[item.id].length)delete pdfPageFavorites[item.id];
+   try{localStorage.setItem(pdfPageFavoritesStorageKey,JSON.stringify(pdfPageFavorites));}catch(e){}
+   renderAllPdfPageFavorites();
+  });
+  actions.append(open,remove);row.append(title,actions);list.append(row);
+ });
+}
 function updatePdfPageFavoriteButton(){
  const button=document.getElementById("viewerPageFavorite");
  if(!button)return;
@@ -365,6 +399,7 @@ function togglePdfPageFavorite(){
  message.textContent=index>=0?"یہ صفحہ پسندیدہ فہرست سے ہٹا دیا گیا۔":"یہ صفحہ پسندیدہ میں محفوظ ہو گیا۔";
  const panel=document.getElementById("pdfPageFavoritesList");
  if(!panel.hidden)renderPdfPageFavorites();
+ renderAllPdfPageFavorites();
 }
 document.getElementById("viewerPageFavorite").addEventListener("click",togglePdfPageFavorite);
 document.getElementById("viewerShowPageFavorites").addEventListener("click",()=>{
@@ -639,6 +674,7 @@ async function loadPublicLibrary() {
   if (error) { libraryLoadError=error.message || "ڈیٹا لوڈ کرنے میں مسئلہ ہے۔"; if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+libraryLoadError; renderSearchResults(); return; }
   libraryLoadError="";
   publicLibraryItems=data||[];
+  renderAllPdfPageFavorites();
   renderMonthButtons();
   await loadManagedBookFolders();
   await loadManagedOpportunities();
