@@ -1,4 +1,4 @@
-const CACHE_NAME = 'irfan-islamic-library-v21';
+const CACHE_NAME = 'irfan-islamic-library-v22';
 const APP_SHELL = [
   './',
   './index.html',
