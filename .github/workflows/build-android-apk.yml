@@ -29,6 +29,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Prepare uploaded app icon
+        run: |
+          mkdir -p android-app/app/src/main/res/mipmap-nodpi
+          curl -L --fail "https://raw.githubusercontent.com/irfankhankasturi-boop/IslamicSpeechesBooks/main/assets/1797429885816.jpg" -o /tmp/app-icon.jpg
+          convert /tmp/app-icon.jpg -resize 512x512^ -gravity center -extent 512x512 android-app/app/src/main/res/mipmap-nodpi/ic_launcher.png
       - name: Build debug APK
         working-directory: android-app
         run: gradle assembleDebug
