@@ -143,6 +143,16 @@ let libraryLoadError = "";
 let isLibraryAdmin = false;
 const bookCoverCache = new Map();
 if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}
+function queueBookCover(item,url,container){
+ if(!("IntersectionObserver"in window)){makeBookCover(item,url,container);return;}
+ const observer=new IntersectionObserver((entries)=>{
+  if(entries.some(entry=>entry.isIntersecting)){
+   observer.disconnect();
+   makeBookCover(item,url,container);
+  }
+ },{rootMargin:"180px 0px",threshold:0.01});
+ observer.observe(container);
+}
 async function makeBookCover(item,url,container){
  const pending=bookCoverCache.get(item.id);
  if(pending){try{const data=await pending;if(data){const img=document.createElement("img");img.src=data;img.alt=item.title+" — ٹائٹل پیج";container.replaceChildren(img);}else container.textContent="ٹائٹل پیج دستیاب نہیں";}catch(e){container.textContent="ٹائٹل پیج لوڈ نہیں ہو سکا";}return;}
@@ -538,7 +548,7 @@ function makeLibraryRow(item){
  const url=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;
  const row=document.createElement("article");row.className="item";
  const title=document.createElement("div");title.className="item-title";title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
-  let cover=null;if(item.item_type==="book"){cover=document.createElement("div");cover.className="book-cover book-cover-loading";cover.textContent="ٹائٹل پیج لوڈ ہو رہا ہے۔۔۔";makeBookCover(item,url,cover);}
+  let cover=null;if(item.item_type==="book"){cover=document.createElement("div");cover.className="book-cover book-cover-loading";cover.textContent="ٹائٹل پیج لوڈ ہو رہا ہے۔۔۔";queueBookCover(item,url,cover);}
  const actions=document.createElement("div");actions.className="item-actions";
  if(item.item_type==="book"||item.item_type==="speech"){const favorite=document.createElement("button");favorite.type="button";favorite.className="action-button";const paintFavorite=()=>{favorite.textContent=isFavoriteBook(item)?"★ پسندیدہ":"☆ پسندیدہ بنائیں";};paintFavorite();favorite.addEventListener("click",()=>{toggleFavoriteBook(item);paintFavorite();});actions.append(favorite);}
  const open=document.createElement("button");open.type="button";open.className="action-button primary";open.textContent="PDF پڑھیں";open.addEventListener("click",()=>openPdfItem({...item,url}));
@@ -695,7 +705,7 @@ function renderHomePickList(containerId,items,emptyText){
    card.classList.add("home-featured-book");
    const url=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;
    const cover=document.createElement("div");cover.className="book-cover home-featured-cover book-cover-loading";cover.textContent="سرورق لوڈ ہو رہا ہے۔۔۔";
-   makeBookCover(item,url,cover);card.append(cover);
+   queueBookCover(item,url,cover);card.append(cover);
   }
   card.append(info,open);list.append(card);
  });
