@@ -135,7 +135,7 @@ document.getElementById("createBackup").addEventListener("click",async()=>{
   const [itemsResult,foldersResult,opportunitiesResult,naatsResult]=await Promise.all([
    supabaseClient.from("library_items").select("*"),
    supabaseClient.from("library_book_folders").select("name"),
-   supabaseClient.from("library_speech_opportunities").select("name")
+   supabaseClient.from("library_speech_opportunities").select("name"),
    supabaseClient.from("library_written_naats").select("*")
   ]);
   if(itemsResult.error)throw itemsResult.error;
