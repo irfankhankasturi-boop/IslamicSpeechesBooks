@@ -357,18 +357,8 @@ function formatPdfSize(bytes){
  if(bytes<1024*1024)return (bytes/1024).toFixed(0)+" KB";
  return (bytes/(1024*1024)).toFixed(2)+" MB";
 }
-function syncPdfFileInput(){
- try{
-  const transfer=new DataTransfer();
-  selectedPdfFiles.forEach(file=>transfer.items.add(file));
-  pdfFileInput.files=transfer.files;
- }catch(error){
-  // The upload list remains authoritative if an older WebView blocks DataTransfer.
- }
-}
 function removeSelectedPdfFile(index){
  selectedPdfFiles.splice(index,1);
- syncPdfFileInput();
  renderSelectedPdfFiles();
 }
 function renderSelectedPdfFiles(){
@@ -397,10 +387,13 @@ function renderSelectedPdfFiles(){
  });
  selectedPdfList.append(list);
 }
-pdfFileInput.addEventListener("change",()=>{
+function handlePdfFileSelection(){
  selectedPdfFiles=Array.from(pdfFileInput.files||[]);
  renderSelectedPdfFiles();
-});
+}
+pdfFileInput.addEventListener("change",handlePdfFileSelection);
+pdfFileInput.addEventListener("input",handlePdfFileSelection);
+pdfFileInput.onchange=handlePdfFileSelection;
 document.getElementById("uploadPdf").addEventListener("click",async()=>{
  const button=document.getElementById("uploadPdf"),status=document.getElementById("uploadMessage");
  const files=selectedPdfFiles.slice();
