@@ -169,8 +169,9 @@ document.getElementById("restoreBackup").addEventListener("click",async()=>{
    const item=backup.items[i],entry=zip.file("pdfs/"+item.storage_path);
    if(!item.id||!item.storage_path||!entry)throw new Error("بیک اَپ میں ایک PDF یا ریکارڈ موجود نہیں: "+(item.title||"نامعلوم"));
    msg.textContent="PDF بحال ہو رہی ہے۔۔۔ "+(i+1)+"/"+backup.items.length;
-   const blob=await entry.async("blob");
-   const {error}=await supabaseClient.storage.from("library-pdfs").upload(item.storage_path,blob,{contentType:"application/pdf",upsert:true});
+   const zippedBlob=await entry.async("blob");
+   const pdfBlob=new Blob([zippedBlob],{type:"application/pdf"});
+   const {error}=await supabaseClient.storage.from("library-pdfs").upload(item.storage_path,pdfBlob,{contentType:"application/pdf",upsert:true});
    if(error)throw new Error("PDF بحال نہیں ہوئی ("+item.title+"): "+error.message);
   }
   if(backup.book_folders?.length){
