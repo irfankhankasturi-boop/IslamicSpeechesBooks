@@ -490,7 +490,27 @@ function makeNaatCard(naat){
  const actions=document.createElement("div");actions.className="item-actions";
  const read=document.createElement("button");read.type="button";read.className="action-button primary";read.textContent="نعت پڑھیں";read.addEventListener("click",()=>openNaat(naat));actions.append(read);
  if(isLibraryAdmin){
-  const edit=document.createElement("button");edit.type="button";edit.className="action-button";edit.textContent="تبدیل کریں";edit.addEventListener("click",()=>{editingNaatId=naat.id;document.getElementById("naatTitleInput").value=naat.title;document.getElementById("naatContentInput").value=naat.content;document.getElementById("cancelNaatEdit").hidden=false;document.getElementById("naatAdminMessage").textContent="اب نعت میں ترمیم کریں اور محفوظ کریں۔";document.getElementById("naatTitleInput").scrollIntoView({behavior:"smooth",block:"center"});});
+  const edit=document.createElement("button");
+   edit.type="button";
+   edit.className="action-button";
+   edit.textContent="تبدیل کریں";
+   edit.addEventListener("click",()=>{
+    if(!isLibraryAdmin){alert("صرف ایڈمن نعت تبدیل کر سکتا ہے۔");return;}
+    const adminPanel=document.getElementById("adminTools");
+    const titleInput=document.getElementById("naatTitleInput");
+    const contentInput=document.getElementById("naatContentInput");
+    const cancelButton=document.getElementById("cancelNaatEdit");
+    const message=document.getElementById("naatAdminMessage");
+    if(!adminPanel||!titleInput||!contentInput||!cancelButton||!message){alert("ترمیم کا فارم نہیں ملا۔ صفحہ دوبارہ لوڈ کریں۔");return;}
+    adminPanel.hidden=false;
+    editingNaatId=naat.id;
+    titleInput.value=naat.title||"";
+    contentInput.value=naat.content||"";
+    cancelButton.hidden=false;
+    message.textContent="نعت میں ترمیم کریں، پھر نعت محفوظ کریں دبائیں۔";
+    adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
+    setTimeout(()=>titleInput.focus(),350);
+   });
   const del=document.createElement("button");del.type="button";del.className="action-button";del.textContent="حذف کریں";del.addEventListener("click",async()=>{if(!confirm("کیا یہ نعت مستقل حذف کرنا چاہتے ہیں؟"))return;const {error}=await supabaseClient.from("library_written_naats").delete().eq("id",naat.id);if(error){alert("نعت حذف نہیں ہوئی: "+error.message);return;}if(activeNaat&&activeNaat.id===naat.id){document.getElementById("naatReader").hidden=true;activeNaat=null;}await loadWrittenNaats();});actions.append(edit,del);
  }
  row.append(title,preview,actions);return row;
@@ -508,9 +528,19 @@ document.getElementById("saveNaat").addEventListener("click",async()=>{
  const title=document.getElementById("naatTitleInput").value.trim(),content=document.getElementById("naatContentInput").value.trim(),msg=document.getElementById("naatAdminMessage"),button=document.getElementById("saveNaat");
  if(!title||!content){msg.textContent="نعت کا عنوان اور مکمل متن دونوں لکھیں۔";return;}
  button.disabled=true;msg.textContent="محفوظ ہو رہی ہے۔۔۔";
- const result=editingNaatId?await supabaseClient.from("library_written_naats").update({title,content,updated_at:new Date().toISOString()}).eq("id",editingNaatId):await supabaseClient.from("library_written_naats").insert({title,content});
- button.disabled=false;if(result.error){msg.textContent="نعت محفوظ نہیں ہوئی: "+result.error.message;return;}
- document.getElementById("naatTitleInput").value="";document.getElementById("naatContentInput").value="";editingNaatId=null;document.getElementById("cancelNaatEdit").hidden=true;msg.textContent="نعت کامیابی سے محفوظ ہو گئی۔";await loadWrittenNaats();
+ const wasEditing=Boolean(editingNaatId);
+ const result=wasEditing
+  ?await supabaseClient.from("library_written_naats").update({title,content,updated_at:new Date().toISOString()}).eq("id",editingNaatId).select("id").maybeSingle()
+  :await supabaseClient.from("library_written_naats").insert({title,content});
+ button.disabled=false;
+ if(result.error){msg.textContent="نعت محفوظ نہیں ہوئی: "+result.error.message;return;}
+ if(wasEditing&&!result.data){msg.textContent="نعت تبدیل نہیں ہوئی۔ ممکن ہے ایڈمن اجازت یا ریکارڈ کا مسئلہ ہو؛ دوبارہ لاگ اِن کرکے کوشش کریں۔";return;}
+ document.getElementById("naatTitleInput").value="";
+ document.getElementById("naatContentInput").value="";
+ editingNaatId=null;
+ document.getElementById("cancelNaatEdit").hidden=true;
+ msg.textContent=wasEditing?"نعت کامیابی سے تبدیل ہو گئی۔":"نعت کامیابی سے محفوظ ہو گئی۔";
+ await loadWrittenNaats();
 });
 document.getElementById("cancelNaatEdit").addEventListener("click",()=>{editingNaatId=null;document.getElementById("naatTitleInput").value="";document.getElementById("naatContentInput").value="";document.getElementById("cancelNaatEdit").hidden=true;document.getElementById("naatAdminMessage").textContent="ترمیم منسوخ ہو گئی۔";});
 document.getElementById("copyNaat").addEventListener("click",async()=>{if(!activeNaat)return;const msg=document.getElementById("naatReaderMessage");try{await navigator.clipboard.writeText(activeNaat.title+"\n\n"+activeNaat.content);msg.textContent="نعت کا متن کاپی ہو گیا۔";}catch(e){msg.textContent="کاپی کی سہولت دستیاب نہیں؛ متن کو منتخب کر کے کاپی کریں۔";}});
