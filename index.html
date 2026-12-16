@@ -300,17 +300,13 @@ async function renderPdfViewerPage(){
  if(activePdf!==pdfAtStart)return;
  const viewport=page.getViewport({scale:activePdfScale});
  const canvas=document.getElementById("pdfCanvas"),ctx=canvas.getContext("2d");
- // Render at higher pixel density so Urdu text stays sharp on mobile screens.
- const pixelRatio=Math.min(Math.max(window.devicePixelRatio||1,1),2.5);
- canvas.width=Math.ceil(viewport.width*pixelRatio);
- canvas.height=Math.ceil(viewport.height*pixelRatio);
+ const outputScale=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+ canvas.width=Math.ceil(viewport.width*outputScale);
+ canvas.height=Math.ceil(viewport.height*outputScale);
  canvas.style.width=Math.ceil(viewport.width)+"px";
  canvas.style.height=Math.ceil(viewport.height)+"px";
- const task=page.render({
-  canvasContext:ctx,
-  viewport,
-  transform:pixelRatio===1?null:[pixelRatio,0,0,pixelRatio,0,0]
- });
+ const transform=outputScale===1?null:[outputScale,0,0,outputScale,0,0];
+ const task=page.render({canvasContext:ctx,viewport,transform});
  activePdfRenderTask=task;
  try{await task.promise;}
  catch(e){if(e&&e.name!=="RenderingCancelledException")throw e;}
