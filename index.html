@@ -328,7 +328,7 @@ async function searchInsidePdf(){
   document.getElementById("viewerSearchResults").textContent="پہلے کوئی کتاب کھولیں۔";
   return;
  }
- const query=normalizeSearchText(document.getElementById("viewerTextSearch").value);
+ const query=normalizeSearchText(document.getElementById("viewerTextSearch").value).replace(/\s+/g,"");
  const resultsBox=document.getElementById("viewerSearchResults");
  resultsBox.replaceChildren();
  if(!query){resultsBox.textContent="تلاش کے لیے کوئی لفظ یا عبارت لکھیں۔";return;}
@@ -343,8 +343,10 @@ async function searchInsidePdf(){
     if(activePdf!==pdfAtStart)return;
     const page=await pdfAtStart.getPage(pageNo);
     const content=await page.getTextContent();
-    const text=content.items.map(part=>part.str||"").filter(Boolean).join(" ").replace(/\\s+/g," ").trim();
-    const normalized=normalizeSearchText(text);
+    const parts=content.items.map(part=>part.str||"").filter(Boolean);
+    const text=parts.join(" ").replace(/\s+/g," ").trim();
+    const compactText=parts.join("").replace(/\s+/g,"");
+    const normalized=normalizeSearchText(compactText).replace(/\s+/g,"");
     if(normalized)pagesWithText++;
     index.push({page:pageNo,text,normalized});
     if(pageNo%5===0||pageNo===pdfAtStart.numPages){
