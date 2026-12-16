@@ -320,6 +320,21 @@ async function openPdfItem(item){if(!window.pdfjsLib){alert("PDF ریڈر لوڈ
 document.getElementById("viewerClose").addEventListener("click",()=>{savePdfPage();document.getElementById("pdfViewer").classList.remove("active");if(activePdfRenderTask){try{activePdfRenderTask.cancel();}catch(e){}activePdfRenderTask=null;}if(activePdf){activePdf.destroy();activePdf=null;}activePdfItem=null;});
 document.getElementById("viewerPrevious").addEventListener("click",async()=>{if(activePdf&&activePdfPage>1){activePdfPage--;savePdfPage();await renderPdfViewerPage();}});
 document.getElementById("viewerNext").addEventListener("click",async()=>{if(activePdf&&activePdfPage<activePdf.numPages){activePdfPage++;savePdfPage();await renderPdfViewerPage();}});
+let pdfSwipeStart=null;
+const pdfSwipeArea=document.getElementById("pdfCanvasWrap");
+pdfSwipeArea.addEventListener("touchstart",event=>{
+ if(!activePdf||event.touches.length!==1)return;
+ const t=event.touches[0];pdfSwipeStart={x:t.clientX,y:t.clientY};
+},{passive:true});
+pdfSwipeArea.addEventListener("touchend",async event=>{
+ if(!pdfSwipeStart||!activePdf||event.changedTouches.length!==1){pdfSwipeStart=null;return;}
+ const t=event.changedTouches[0],dx=t.clientX-pdfSwipeStart.x,dy=t.clientY-pdfSwipeStart.y;
+ pdfSwipeStart=null;
+ if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return;
+ if(dx<0&&activePdfPage<activePdf.numPages){activePdfPage++;savePdfPage();await renderPdfViewerPage();}
+ else if(dx>0&&activePdfPage>1){activePdfPage--;savePdfPage();await renderPdfViewerPage();}
+},{passive:true});
+
 document.getElementById("viewerZoomIn").addEventListener("click",async()=>{if(activePdf){activePdfScale=Math.min(3,Math.round((activePdfScale+.25)*100)/100);document.getElementById("viewerMessage").textContent="زوم ہو رہا ہے۔۔۔";try{await renderPdfViewerPage();}finally{document.getElementById("viewerMessage").textContent="";}}});
 document.getElementById("viewerZoomOut").addEventListener("click",async()=>{if(activePdf){activePdfScale=Math.max(.5,Math.round((activePdfScale-.25)*100)/100);document.getElementById("viewerMessage").textContent="زوم ہو رہا ہے۔۔۔";try{await renderPdfViewerPage();}finally{document.getElementById("viewerMessage").textContent="";}}});
 document.getElementById("viewerBookmark").addEventListener("click",()=>{savePdfPage();document.getElementById("viewerMessage").textContent="صفحہ "+activePdfPage+" محفوظ ہو گیا۔ اگلی بار کتاب اسی صفحے سے کھلے گی۔";});
