@@ -782,9 +782,11 @@ async function loadPublicLibrary() {
   publicLibraryItems=data||[];
   renderAllPdfPageFavorites();
   renderMonthButtons();
-  await loadManagedBookFolders();
-  await loadManagedOpportunities();
-  await loadWrittenNaats();
+  await Promise.all([
+    loadManagedBookFolders(),
+    loadManagedOpportunities(),
+    loadWrittenNaats()
+  ]);
   libraryLoaded=true;
   if (backendStatus) backendStatus.textContent = "Supabase سے رابطہ کامیاب ہے۔";
   const speechList=document.getElementById("speechesList"), bookList=document.getElementById("booksList");
