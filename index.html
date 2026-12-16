@@ -324,7 +324,10 @@ let activePdfRenderTask=null;
 let activePdfTextIndex=null;
 let activePdfTextIndexId=null;
 async function searchInsidePdf(){
- if(!activePdf)return;
+ if(!activePdf){
+  document.getElementById("viewerSearchResults").textContent="پہلے کوئی کتاب کھولیں۔";
+  return;
+ }
  const query=normalizeSearchText(document.getElementById("viewerTextSearch").value);
  const resultsBox=document.getElementById("viewerSearchResults");
  resultsBox.replaceChildren();
@@ -335,31 +338,58 @@ async function searchInsidePdf(){
  try{
   if(!activePdfTextIndex||activePdfTextIndexId!==pdfId){
    const index=[];
+   let pagesWithText=0;
    for(let pageNo=1;pageNo<=pdfAtStart.numPages;pageNo++){
     if(activePdf!==pdfAtStart)return;
     const page=await pdfAtStart.getPage(pageNo);
     const content=await page.getTextContent();
-    const text=content.items.map(x=>x.str||"").join(" ");
-    index.push({page:pageNo,text,normalized:normalizeSearchText(text)});
-    if(pageNo%10===0)resultsBox.textContent="تلاش جاری ہے۔۔۔ "+pageNo+" / "+pdfAtStart.numPages+" صفحات";
+    const text=content.items.map(part=>part.str||"").filter(Boolean).join(" ").replace(/\\s+/g," ").trim();
+    const normalized=normalizeSearchText(text);
+    if(normalized)pagesWithText++;
+    index.push({page:pageNo,text,normalized});
+    if(pageNo%5===0||pageNo===pdfAtStart.numPages){
+     resultsBox.textContent="تلاش جاری ہے۔۔۔ "+pageNo+" / "+pdfAtStart.numPages+" صفحات";
+     await new Promise(resolve=>setTimeout(resolve,0));
+    }
    }
    if(activePdf!==pdfAtStart)return;
-   activePdfTextIndex=index;activePdfTextIndexId=pdfId;
+   activePdfTextIndex=index;
+   activePdfTextIndexId=pdfId;
+   if(!pagesWithText){
+    resultsBox.textContent="اس PDF میں قابلِ تلاش متن موجود نہیں۔ ممکن ہے یہ اسکین شدہ صفحات ہوں۔";
+    return;
+   }
   }
-  const matches=activePdfTextIndex.filter(x=>x.normalized.includes(query));
+  if(activePdf!==pdfAtStart)return;
+  const matches=activePdfTextIndex.filter(page=>page.normalized.includes(query));
   resultsBox.replaceChildren();
   if(!matches.length){resultsBox.textContent="یہ لفظ یا عبارت کتاب میں نہیں ملی۔";return;}
-  const heading=document.createElement("p");heading.textContent="نتائج: "+matches.length+" صفحات";resultsBox.append(heading);
+  const heading=document.createElement("p");
+  heading.textContent="نتائج: "+matches.length+" صفحات۔ نتیجے پر دبائیں تو متعلقہ صفحہ کھل جائے گا۔";
+  resultsBox.append(heading);
   matches.slice(0,60).forEach(match=>{
-   const row=document.createElement("button");row.type="button";row.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;border:1px solid #d4b36a;border-radius:8px;background:#fffdf7;color:#075b48;text-align:right";
-   const at=match.normalized.indexOf(query);
-   const snippet=(at>=0?match.text.slice(Math.max(0,at-55),at+query.length+85):match.text).replace(/\\s+/g," ").trim();
-   row.textContent="صفحہ "+match.page+" — "+snippet.slice(0,150);
-   row.addEventListener("click",async()=>{activePdfPage=match.page;savePdfPage();await renderPdfViewerPage();document.getElementById("viewerMessage").textContent="تلاش کا نتیجہ: صفحہ "+match.page;});
+   const row=document.createElement("button");
+   row.type="button";
+   row.style.cssText="display:block;width:100%;margin:4px 0;padding:8px;border:1px solid #d4b36a;border-radius:8px;background:#fffdf7;color:#075b48;text-align:right;white-space:normal";
+   const preview=match.text.length>170?match.text.slice(0,170)+"…":match.text;
+   row.textContent="صفحہ "+match.page+" — "+(preview||"متن دستیاب نہیں");
+   row.addEventListener("click",async()=>{
+    if(activePdf!==pdfAtStart)return;
+    activePdfPage=match.page;
+    savePdfPage();
+    await renderPdfViewerPage();
+    document.getElementById("viewerMessage").textContent="تلاش کا نتیجہ: صفحہ "+match.page;
+   });
    resultsBox.append(row);
   });
-  if(matches.length>60){const more=document.createElement("p");more.textContent="مزید نتائج موجود ہیں؛ پہلے 60 صفحات دکھائے گئے ہیں۔";resultsBox.append(more);}
- }catch(error){resultsBox.textContent="کتاب میں تلاش مکمل نہیں ہو سکی۔";}
+  if(matches.length>60){
+   const more=document.createElement("p");
+   more.textContent="مزید نتائج موجود ہیں؛ پہلے 60 صفحات دکھائے گئے ہیں۔";
+   resultsBox.append(more);
+  }
+ }catch(error){
+  resultsBox.textContent="کتاب میں تلاش مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔";
+ }
 }
 document.getElementById("viewerSearchButton").addEventListener("click",searchInsidePdf);
 document.getElementById("viewerTextSearch").addEventListener("keydown",event=>{if(event.key==="Enter")searchInsidePdf();});
