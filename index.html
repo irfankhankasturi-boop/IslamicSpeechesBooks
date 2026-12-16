@@ -544,7 +544,7 @@ function showOpportunitySpeeches(opportunity){
 }
 function showMonthSpeeches(month){
  const list=document.getElementById("monthSpeeches");list.replaceChildren();
- const matches=publicLibraryItems.filter(x=>x.item_type==="speech"&&x.islamic_month===month);
+ const matches=publicLibraryItems.filter(x=>x.item_type==="speech"&&normalizeSearchText(x.islamic_month)===normalizeSearchText(month));
  if(!matches.length){list.textContent="اس مہینے کے لیے ابھی کوئی بیان موجود نہیں۔";return;}
  matches.forEach(x=>list.append(makeLibraryRow(x)));
 }
