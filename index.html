@@ -502,14 +502,19 @@ function makeNaatCard(naat){
     const cancelButton=document.getElementById("cancelNaatEdit");
     const message=document.getElementById("naatAdminMessage");
     if(!adminPanel||!titleInput||!contentInput||!cancelButton||!message){alert("ترمیم کا فارم نہیں ملا۔ صفحہ دوبارہ لوڈ کریں۔");return;}
+    const adminSection=document.getElementById("admin");
+    if(adminSection){
+     document.querySelectorAll(".panel").forEach(panel=>panel.classList.remove("active"));
+     adminSection.classList.add("active");
+    }
     adminPanel.hidden=false;
     editingNaatId=naat.id;
     titleInput.value=naat.title||"";
     contentInput.value=naat.content||"";
     cancelButton.hidden=false;
     message.textContent="نعت میں ترمیم کریں، پھر نعت محفوظ کریں دبائیں۔";
-    adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
-    setTimeout(()=>titleInput.focus(),350);
+    if(adminSection)adminSection.scrollIntoView({behavior:"smooth",block:"start"});
+    setTimeout(()=>{titleInput.focus();titleInput.scrollIntoView({behavior:"smooth",block:"center"});},400);
    });
   const del=document.createElement("button");del.type="button";del.className="action-button";del.textContent="حذف کریں";del.addEventListener("click",async()=>{if(!confirm("کیا یہ نعت مستقل حذف کرنا چاہتے ہیں؟"))return;const {error}=await supabaseClient.from("library_written_naats").delete().eq("id",naat.id);if(error){alert("نعت حذف نہیں ہوئی: "+error.message);return;}if(activeNaat&&activeNaat.id===naat.id){document.getElementById("naatReader").hidden=true;activeNaat=null;}await loadWrittenNaats();});actions.append(edit,del);
  }
