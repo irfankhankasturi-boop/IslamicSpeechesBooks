@@ -31,6 +31,10 @@ jobs:
           gradle-version: "8.9"
       - name: Install ImageMagick
         run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Bundle Jameel Noori Nastaleeq font
+        run: |
+          mkdir -p "android-app/app/src/main/assets/fonts"
+          curl -L --fail "https://raw.githubusercontent.com/irfankhankasturi-boop/IslamicSpeechesBooks/main/assets/fonts/Jameel%20Noori%20Nastaleeq%20Regular.ttf" -o "android-app/app/src/main/assets/fonts/Jameel Noori Nastaleeq Regular.ttf"
       - name: Prepare uploaded app icon
         run: |
           mkdir -p android-app/app/src/main/res/mipmap-nodpi
