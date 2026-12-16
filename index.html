@@ -132,16 +132,18 @@ document.getElementById("createBackup").addEventListener("click",async()=>{
  button.disabled=true;msg.textContent="بیک اَپ تیار ہو رہا ہے۔۔۔ براہِ کرم ایپ بند نہ کریں۔";
  try{
   await verifyBackupAdmin();
-  const [itemsResult,foldersResult,opportunitiesResult]=await Promise.all([
+  const [itemsResult,foldersResult,opportunitiesResult,naatsResult]=await Promise.all([
    supabaseClient.from("library_items").select("*"),
    supabaseClient.from("library_book_folders").select("name"),
    supabaseClient.from("library_speech_opportunities").select("name")
+   supabaseClient.from("library_written_naats").select("*")
   ]);
   if(itemsResult.error)throw itemsResult.error;
   if(foldersResult.error)throw foldersResult.error;
   if(opportunitiesResult.error)throw opportunitiesResult.error;
+  if(naatsResult.error)throw naatsResult.error;
   const items=itemsResult.data||[],zip=new JSZip();
-  const manifest={format:"irfan-islamic-library-backup",version:1,created_at:new Date().toISOString(),items,book_folders:foldersResult.data||[],speech_opportunities:opportunitiesResult.data||[]};
+  const manifest={format:"irfan-islamic-library-backup",version:1,created_at:new Date().toISOString(),items,book_folders:foldersResult.data||[],speech_opportunities:opportunitiesResult.data||[],written_naats:naatsResult.data||[]};
   zip.file("backup.json",JSON.stringify(manifest,null,2));
   for(let i=0;i<items.length;i++){
    const item=items[i];msg.textContent="PDF محفوظ ہو رہی ہے۔۔۔ "+(i+1)+"/"+items.length;
@@ -195,6 +197,10 @@ document.getElementById("restoreBackup").addEventListener("click",async()=>{
    const {error}=await supabaseClient.from("library_speech_opportunities").upsert(backup.speech_opportunities,{onConflict:"name",ignoreDuplicates:true});
    if(error)throw error;
   }
+   if(backup.written_naats?.length){
+    const {error}=await supabaseClient.from("library_written_naats").upsert(backup.written_naats,{onConflict:"id"});
+    if(error)throw error;
+   }
   for(let i=0;i<restoredItems.length;i+=100){
    const batch=restoredItems.slice(i,i+100);
    const {error}=await supabaseClient.from("library_items").upsert(batch,{onConflict:"id"});
@@ -507,8 +513,8 @@ document.getElementById("saveNaat").addEventListener("click",async()=>{
  document.getElementById("naatTitleInput").value="";document.getElementById("naatContentInput").value="";editingNaatId=null;document.getElementById("cancelNaatEdit").hidden=true;msg.textContent="نعت کامیابی سے محفوظ ہو گئی۔";await loadWrittenNaats();
 });
 document.getElementById("cancelNaatEdit").addEventListener("click",()=>{editingNaatId=null;document.getElementById("naatTitleInput").value="";document.getElementById("naatContentInput").value="";document.getElementById("cancelNaatEdit").hidden=true;document.getElementById("naatAdminMessage").textContent="ترمیم منسوخ ہو گئی۔";});
-document.getElementById("copyNaat").addEventListener("click",async()=>{if(!activeNaat)return;const msg=document.getElementById("naatReaderMessage");try{await navigator.clipboard.writeText(activeNaat.title+"\\n\\n"+activeNaat.content);msg.textContent="نعت کا متن کاپی ہو گیا۔";}catch(e){msg.textContent="کاپی کی سہولت دستیاب نہیں؛ متن کو منتخب کر کے کاپی کریں۔";}});
-document.getElementById("shareNaat").addEventListener("click",async()=>{if(!activeNaat)return;const msg=document.getElementById("naatReaderMessage"),shareData={title:activeNaat.title,text:activeNaat.title+"\\n\\n"+activeNaat.content};if(navigator.share){try{await navigator.share(shareData);msg.textContent="شیئرنگ مکمل ہوئی۔";}catch(e){if(e.name!=="AbortError")msg.textContent="شیئر نہیں ہو سکا۔";}}else{try{await navigator.clipboard.writeText(shareData.text);msg.textContent="شیئر سہولت دستیاب نہیں؛ متن کاپی کر دیا گیا ہے۔";}catch(e){msg.textContent="اس ڈیوائس پر شیئرنگ دستیاب نہیں۔";}}});
+document.getElementById("copyNaat").addEventListener("click",async()=>{if(!activeNaat)return;const msg=document.getElementById("naatReaderMessage");try{await navigator.clipboard.writeText(activeNaat.title+"\n\n"+activeNaat.content);msg.textContent="نعت کا متن کاپی ہو گیا۔";}catch(e){msg.textContent="کاپی کی سہولت دستیاب نہیں؛ متن کو منتخب کر کے کاپی کریں۔";}});
+document.getElementById("shareNaat").addEventListener("click",async()=>{if(!activeNaat)return;const msg=document.getElementById("naatReaderMessage"),shareData={title:activeNaat.title,text:activeNaat.title+"\n\n"+activeNaat.content};if(navigator.share){try{await navigator.share(shareData);msg.textContent="شیئرنگ مکمل ہوئی۔";}catch(e){if(e.name!=="AbortError")msg.textContent="شیئر نہیں ہو سکا۔";}}else{try{await navigator.clipboard.writeText(shareData.text);msg.textContent="شیئر سہولت دستیاب نہیں؛ متن کاپی کر دیا گیا ہے۔";}catch(e){msg.textContent="اس ڈیوائس پر شیئرنگ دستیاب نہیں۔";}}});
 function renderMonthButtons(){
  const list=document.getElementById("monthList");list.replaceChildren();
  months.forEach((month,i)=>{const button=document.createElement("button");button.type="button";button.className="tile";button.innerHTML="<strong>"+month+"</strong><small>"+(i+1)+"/12</small>";button.addEventListener("click",()=>showMonthSpeeches(month));list.append(button);});
