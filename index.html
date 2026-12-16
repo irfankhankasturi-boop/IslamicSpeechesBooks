@@ -56,13 +56,14 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p></section>
 <section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p>
 <div id="adminLogin"><p>صرف مجاز ایڈمن لاگ اِن کریں۔</p><input id="adminEmail" type="email" placeholder="Admin Gmail" autocomplete="username"><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="tile" id="adminSignIn">ایڈمن لاگ اِن</button><p id="adminMessage" role="status"></p></div>
-<div id="adminTools" hidden><p>ایڈمن لاگ اِن کامیاب ہے۔</p><div class="folder-manager"><h3>کتابوں کے فولڈرز کا انتظام</h3><input id="newBookFolderName" type="text" placeholder="نئے فولڈر کا نام"><button type="button" class="tile" id="addBookFolder">نیا فولڈر شامل کریں</button><div id="adminBookFolderList" class="items"></div><p id="folderManagerMessage" role="status"></p></div><div class="folder-manager"><h3>مواقع کے بیانات کا انتظام</h3><input id="newOpportunityName" type="text" placeholder="نیا موقع درج کریں"><button type="button" class="tile" id="addOpportunity">نیا موقع شامل کریں</button><div id="adminOpportunityList" class="items"></div><p id="opportunityManagerMessage" role="status"></p></div><input id="itemTitle" type="text" placeholder="بیان یا کتاب کا عنوان"><input id="bookFolder" type="text" list="bookFolderOptions" placeholder="کتاب کا فولڈر / موضوع (مثلاً فقہ)"><datalist id="bookFolderOptions"><option value="عقائد"><option value="فقہ"><option value="حدیث"><option value="تفسیر"><option value="سیرت"><option value="دیگر کتب"></datalist><select id="itemType"><option value="speech">اسلامی بیان</option><option value="book">اسلامی کتاب</option></select><select id="itemOpportunity" disabled><option value="">بیان کا موقع منتخب کریں</option></select><select id="itemMonth"><option value="">اسلامی مہینہ منتخب کریں</option><option>محرم الحرام</option><option>صفر المظفر</option><option>ربیع الاول</option><option>ربیع الآخر</option><option>جمادی الاولیٰ</option><option>جمادی الآخرۃ</option><option>رجب المرجب</option><option>شعبان المعظم</option><option>رمضان المبارک</option><option>شوال المکرم</option><option>ذوالقعدۃ الحرام</option><option>ذوالحجۃ الحرام</option></select><input id="pdfFile" type="file" accept="application/pdf,.pdf"><label><input id="publishNow" type="checkbox"> فوراً شائع کریں</label><button class="tile" id="uploadPdf">PDF اپلوڈ کریں</button><button class="tile" id="adminSignOut">لاگ آؤٹ</button><p id="uploadMessage" role="status"></p></div></section>
+<div id="adminTools" hidden><p>ایڈمن لاگ اِن کامیاب ہے۔</p><div id="backupTools" class="folder-manager"><h3>مکمل بیک اَپ اور بحالی</h3><p>تمام کتابیں، بیانات، PDF فائلیں، فولڈرز اور مواقع ایک ZIP فائل میں محفوظ کریں۔ بحالی موجودہ مواد کو حذف کیے بغیر بیک اَپ کا مواد شامل یا اپڈیٹ کرے گی۔</p><button type="button" class="tile" id="createBackup">مکمل بیک اَپ ڈاؤن لوڈ کریں</button><input id="restoreBackupFile" type="file" accept=".zip,application/zip"><button type="button" class="tile" id="restoreBackup">بیک اَپ بحال کریں</button><p id="backupMessage" role="status"></p></div><div class="folder-manager"><h3>کتابوں کے فولڈرز کا انتظام</h3><input id="newBookFolderName" type="text" placeholder="نئے فولڈر کا نام"><button type="button" class="tile" id="addBookFolder">نیا فولڈر شامل کریں</button><div id="adminBookFolderList" class="items"></div><p id="folderManagerMessage" role="status"></p></div><div class="folder-manager"><h3>مواقع کے بیانات کا انتظام</h3><input id="newOpportunityName" type="text" placeholder="نیا موقع درج کریں"><button type="button" class="tile" id="addOpportunity">نیا موقع شامل کریں</button><div id="adminOpportunityList" class="items"></div><p id="opportunityManagerMessage" role="status"></p></div><input id="itemTitle" type="text" placeholder="بیان یا کتاب کا عنوان"><input id="bookFolder" type="text" list="bookFolderOptions" placeholder="کتاب کا فولڈر / موضوع (مثلاً فقہ)"><datalist id="bookFolderOptions"><option value="عقائد"><option value="فقہ"><option value="حدیث"><option value="تفسیر"><option value="سیرت"><option value="دیگر کتب"></datalist><select id="itemType"><option value="speech">اسلامی بیان</option><option value="book">اسلامی کتاب</option></select><select id="itemOpportunity" disabled><option value="">بیان کا موقع منتخب کریں</option></select><select id="itemMonth"><option value="">اسلامی مہینہ منتخب کریں</option><option>محرم الحرام</option><option>صفر المظفر</option><option>ربیع الاول</option><option>ربیع الآخر</option><option>جمادی الاولیٰ</option><option>جمادی الآخرۃ</option><option>رجب المرجب</option><option>شعبان المعظم</option><option>رمضان المبارک</option><option>شوال المکرم</option><option>ذوالقعدۃ الحرام</option><option>ذوالحجۃ الحرام</option></select><input id="pdfFile" type="file" accept="application/pdf,.pdf"><label><input id="publishNow" type="checkbox"> فوراً شائع کریں</label><button class="tile" id="uploadPdf">PDF اپلوڈ کریں</button><button class="tile" id="adminSignOut">لاگ آؤٹ</button><p id="uploadMessage" role="status"></p></div></section>
 <button type="button" class="about" id="aboutButton" aria-controls="aboutPanel" aria-expanded="false"><img class="about-button-photo" src="./assets/file_000000006c9882088af179722189f342.png?v=2" alt="عرفان رضا مدنی"><b>About Me</b><div style="font-size:20px;margin-top:7px">عرفان رضا مدنی</div><div style="font:13px Arial,sans-serif;margin-top:5px">Irfan Raza Madani</div><div style="font-size:14px;margin-top:10px;color:#e5c77f">مزید تعارف دیکھنے کے لیے دبائیں</div></button>
 <section id="aboutPanel" class="panel"><h2>About Me — تعارف</h2><div class="about-profile"><img src="./assets/file_000000006c9882088af179722189f342.png?v=3" alt="عرفان رضا مدنی کی پروفائل تصویر"><div class="item-title">عرفان رضا مدنی</div><div class="about-en">Irfan Raza Madani</div><p>الحمدللہ! میں درسِ نظامی کا مدرس اور لیکچرار ہوں۔ میری دلچسپی دینی علوم کی تدریس، علمی رہنمائی اور اسلامی تعلیمات کو عام فہم انداز میں پیش کرنے میں ہے۔ اس ڈیجیٹل لائبریری کا مقصد اسلامی بیانات اور کتب تک آسان رسائی فراہم کرنا اور علم کے مطالعے و اشاعت کو فروغ دینا ہے۔</p><div class="about-section-title">تعلیمی قابلیت</div><ul class="about-list"><li>فاضل</li><li>ایم اے عربی و اسلامیات</li></ul><div class="about-section-title">علمی و تدریسی خدمات</div><ul class="about-list"><li>درسِ نظامی کی تدریس</li><li>دینی و علمی لیکچرز</li><li>اسلامی کتب اور بیانات کے مطالعے و استفادے کے لیے ڈیجیٹل سہولت</li><li>دینی و تعلیمی مواد کی ترتیب اور اشاعت</li></ul><div class="about-section-title">مزید کتب شامل کروائیں</div><p>مزید اسلامی کتب اس ڈیجیٹل لائبریری میں شامل کروانے کے لیے اپنی کتابیں ہمیں واٹس ایپ پر ارسال فرمائیں۔</p><a class="action-link primary whatsapp-contact" href="https://wa.me/923427045863?text=%D8%A7%D8%B3%D9%84%D8%A7%D9%85%DB%8C%20%D8%A8%DB%8C%D8%A7%D9%86%D8%A7%D8%AA%20%D9%88%20%DA%A9%D8%AA%D8%A8%20%D8%A7%DB%8C%D9%BE%20%D9%85%DB%8C%DA%BA%20%DA%A9%D8%AA%D8%A8%20%D8%B4%D8%A7%D9%85%D9%84%20%DA%A9%D8%B1%D9%88%D8%A7%D9%86%DB%92%20%DA%A9%DB%92%20%D9%84%DB%8C%DB%92%20%D8%B1%D8%A7%D8%A8%D8%B7%DB%81%20%DA%A9%D8%B1%D9%86%D8%A7%20%DB%81%DB%92" target="_blank" rel="noopener">واٹس ایپ پر رابطہ کریں <span class="contact-number" dir="ltr">0342&nbsp;7045863</span></a></div></section>
 </main><footer>علم حاصل کریں، علم پھیلائیں</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 let supabaseClient = null;
 let publicLibraryItems = [];
@@ -116,6 +117,80 @@ document.getElementById("adminSignIn").addEventListener("click",async()=>{
 });
 document.getElementById("adminSignOut").addEventListener("click",async()=>{await supabaseClient.auth.signOut();await refreshAdminState();});
 document.getElementById("itemType").addEventListener("change",e=>{const isBook=e.target.value==="book";document.getElementById("itemMonth").disabled=isBook;document.getElementById("itemOpportunity").disabled=isBook;});
+async function verifyBackupAdmin(){
+ if(!supabaseClient||!isLibraryAdmin)throw new Error("صرف ایڈمن بیک اَپ بنا یا بحال کر سکتا ہے۔");
+ const {data,error}=await supabaseClient.rpc("is_library_admin");
+ if(error||data!==true)throw new Error("ایڈمن اجازت کی تصدیق نہیں ہو سکی۔");
+}
+document.getElementById("createBackup").addEventListener("click",async()=>{
+ const button=document.getElementById("createBackup"),msg=document.getElementById("backupMessage");
+ button.disabled=true;msg.textContent="بیک اَپ تیار ہو رہا ہے۔۔۔ براہِ کرم ایپ بند نہ کریں۔";
+ try{
+  await verifyBackupAdmin();
+  const [itemsResult,foldersResult,opportunitiesResult]=await Promise.all([
+   supabaseClient.from("library_items").select("*"),
+   supabaseClient.from("library_book_folders").select("name"),
+   supabaseClient.from("library_speech_opportunities").select("name")
+  ]);
+  if(itemsResult.error)throw itemsResult.error;
+  if(foldersResult.error)throw foldersResult.error;
+  if(opportunitiesResult.error)throw opportunitiesResult.error;
+  const items=itemsResult.data||[],zip=new JSZip();
+  const manifest={format:"irfan-islamic-library-backup",version:1,created_at:new Date().toISOString(),items,book_folders:foldersResult.data||[],speech_opportunities:opportunitiesResult.data||[]};
+  zip.file("backup.json",JSON.stringify(manifest,null,2));
+  for(let i=0;i<items.length;i++){
+   const item=items[i];msg.textContent="PDF محفوظ ہو رہی ہے۔۔۔ "+(i+1)+"/"+items.length;
+   const {data,error}=await supabaseClient.storage.from("library-pdfs").download(item.storage_path);
+   if(error)throw new Error("PDF ڈاؤن لوڈ نہیں ہوئی ("+item.title+"): "+error.message);
+   zip.file("pdfs/"+item.storage_path,data);
+  }
+  msg.textContent="ZIP فائل بنائی جا رہی ہے۔۔۔";
+  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:4}});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="Islamic-Library-Backup-"+new Date().toISOString().slice(0,10)+".zip";
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  msg.textContent="مکمل بیک اَپ تیار ہے۔ ZIP فائل اپنے موبائل یا محفوظ جگہ پر رکھیں۔";
+ }catch(e){msg.textContent="بیک اَپ مکمل نہیں ہوا: "+(e.message||e);}
+ finally{button.disabled=false;}
+});
+document.getElementById("restoreBackup").addEventListener("click",async()=>{
+ const button=document.getElementById("restoreBackup"),file=document.getElementById("restoreBackupFile").files[0],msg=document.getElementById("backupMessage");
+ if(!file){msg.textContent="پہلے اپنی ZIP بیک اَپ فائل منتخب کریں۔";return;}
+ if(!confirm("بیک اَپ بحال کرنے سے اس کے ریکارڈ موجودہ لائبریری میں شامل یا اپڈیٹ ہوں گے۔ موجودہ اضافی مواد حذف نہیں ہوگا۔ کیا جاری رکھیں؟"))return;
+ button.disabled=true;msg.textContent="بیک اَپ چیک کیا جا رہا ہے۔۔۔";
+ try{
+  await verifyBackupAdmin();
+  if(!window.JSZip)throw new Error("ZIP سہولت لوڈ نہیں ہوئی۔ انٹرنیٹ کے ساتھ دوبارہ کوشش کریں۔");
+  const zip=await JSZip.loadAsync(file),manifestFile=zip.file("backup.json");
+  if(!manifestFile)throw new Error("یہ درست لائبریری بیک اَپ نہیں ہے۔");
+  const backup=JSON.parse(await manifestFile.async("string"));
+  if(backup.format!=="irfan-islamic-library-backup"||!Array.isArray(backup.items))throw new Error("بیک اَپ فائل کا فارمیٹ درست نہیں۔");
+  for(let i=0;i<backup.items.length;i++){
+   const item=backup.items[i],entry=zip.file("pdfs/"+item.storage_path);
+   if(!item.id||!item.storage_path||!entry)throw new Error("بیک اَپ میں ایک PDF یا ریکارڈ موجود نہیں: "+(item.title||"نامعلوم"));
+   msg.textContent="PDF بحال ہو رہی ہے۔۔۔ "+(i+1)+"/"+backup.items.length;
+   const blob=await entry.async("blob");
+   const {error}=await supabaseClient.storage.from("library-pdfs").upload(item.storage_path,blob,{contentType:"application/pdf",upsert:true});
+   if(error)throw new Error("PDF بحال نہیں ہوئی ("+item.title+"): "+error.message);
+  }
+  if(backup.book_folders?.length){
+   const {error}=await supabaseClient.from("library_book_folders").upsert(backup.book_folders,{onConflict:"name",ignoreDuplicates:true});
+   if(error)throw error;
+  }
+  if(backup.speech_opportunities?.length){
+   const {error}=await supabaseClient.from("library_speech_opportunities").upsert(backup.speech_opportunities,{onConflict:"name",ignoreDuplicates:true});
+   if(error)throw error;
+  }
+  for(let i=0;i<backup.items.length;i+=100){
+   const batch=backup.items.slice(i,i+100);
+   const {error}=await supabaseClient.from("library_items").upsert(batch,{onConflict:"id"});
+   if(error)throw error;
+  }
+  msg.textContent="بیک اَپ کامیابی سے بحال ہو گیا۔";
+  await loadPublicLibrary();
+ }catch(e){msg.textContent="بیک اَپ بحال نہیں ہوا: "+(e.message||e);}
+ finally{button.disabled=false;}
+});
 document.getElementById("uploadPdf").addEventListener("click",async()=>{
  uploadMessage.textContent="اپلوڈ ہو رہا ہے۔۔۔";
  const title=document.getElementById("itemTitle").value.trim(), type=document.getElementById("itemType").value, month=document.getElementById("itemMonth").value, opportunity=document.getElementById("itemOpportunity").value, bookFolder=(document.getElementById("bookFolder").value.trim()||"دیگر کتب"), file=document.getElementById("pdfFile").files[0];
