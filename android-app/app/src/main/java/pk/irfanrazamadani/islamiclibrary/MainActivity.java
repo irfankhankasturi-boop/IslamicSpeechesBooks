@@ -78,6 +78,12 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 Intent intent = params.createIntent();
+                // Explicitly request Android's multi-select picker for HTML inputs
+                // that carry the multiple attribute.
+                if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    intent.setType("application/pdf");
+                }
                 try {
                     startActivityForResult(intent, FILE_CHOOSER_REQUEST);
                 } catch (ActivityNotFoundException e) {
@@ -119,6 +125,20 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER_REQUEST && fileCallback != null) {
             Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            // Some Android document providers return multiple selections in ClipData
+            // while parseResult may return only the primary URI. Preserve every URI.
+            if (resultCode == RESULT_OK && data != null && data.getClipData() != null) {
+                android.content.ClipData clip = data.getClipData();
+                java.util.ArrayList<Uri> selected = new java.util.ArrayList<>();
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    Uri uri = clip.getItemAt(i).getUri();
+                    if (uri != null && !selected.contains(uri)) selected.add(uri);
+                }
+                if (data.getData() != null && !selected.contains(data.getData())) {
+                    selected.add(data.getData());
+                }
+                if (!selected.isEmpty()) result = selected.toArray(new Uri[0]);
+            }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
         }
