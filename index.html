@@ -377,8 +377,14 @@ function renderSearchResults(){
  }
  const terms=q.split(" ").filter(Boolean);
  const matches=publicLibraryItems.filter(item=>{
-  const title=normalizeSearchText(item.title);
-  return title.includes(q)||terms.every(term=>title.includes(term));
+  const searchable=normalizeSearchText([
+   item.title,
+   item.item_type==="book"?"کتاب اسلامی کتاب":"بیان اسلامی بیان",
+   item.book_folder,
+   item.islamic_month,
+   item.speech_opportunity
+  ].filter(Boolean).join(" "));
+  return searchable.includes(q)||terms.every(term=>searchable.includes(term));
  });
  if(!matches.length){
   const empty=document.createElement("p");
