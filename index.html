@@ -387,13 +387,25 @@ function renderSelectedPdfFiles(){
  });
  selectedPdfList.append(list);
 }
-function handlePdfFileSelection(){
- selectedPdfFiles=Array.from(pdfFileInput.files||[]);
- renderSelectedPdfFiles();
+function handlePdfFileSelection(event){
+ const input=(event&&event.target&&event.target.id==="pdfFile")?event.target:pdfFileInput;
+ selectedPdfFiles=Array.from(input.files||[]);
+ const status=document.getElementById("uploadMessage");
+ try{
+  renderSelectedPdfFiles();
+  if(status)status.textContent=selectedPdfFiles.length
+   ?selectedPdfFiles.length+" PDF منتخب ہیں۔ فہرست نیچے ظاہر ہونی چاہیے۔"
+   :"ابھی کوئی PDF منتخب نہیں کی گئی۔";
+ }catch(error){
+  selectedPdfList.textContent="منتخب فائلوں کی فہرست دکھانے میں مسئلہ: "+(error.message||error);
+  if(status)status.textContent="فائلیں منتخب ہوئیں، مگر فہرست دکھانے میں خرابی آئی۔";
+ }
 }
 pdfFileInput.addEventListener("change",handlePdfFileSelection);
 pdfFileInput.addEventListener("input",handlePdfFileSelection);
-pdfFileInput.onchange=handlePdfFileSelection;
+document.addEventListener("change",event=>{
+ if(event.target&&event.target.id==="pdfFile")handlePdfFileSelection(event);
+},true);
 document.getElementById("uploadPdf").addEventListener("click",async()=>{
  const button=document.getElementById("uploadPdf"),status=document.getElementById("uploadMessage");
  const files=selectedPdfFiles.slice();
