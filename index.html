@@ -352,31 +352,58 @@ document.getElementById("restoreBackup").addEventListener("click",async()=>{
 });
 const pdfFileInput=document.getElementById("pdfFile");
 const selectedPdfList=document.getElementById("selectedPdfList");
+let selectedPdfFiles=[];
 function formatPdfSize(bytes){
  if(bytes<1024*1024)return (bytes/1024).toFixed(0)+" KB";
  return (bytes/(1024*1024)).toFixed(2)+" MB";
 }
+function syncPdfFileInput(){
+ try{
+  const transfer=new DataTransfer();
+  selectedPdfFiles.forEach(file=>transfer.items.add(file));
+  pdfFileInput.files=transfer.files;
+ }catch(error){
+  // The upload list remains authoritative if an older WebView blocks DataTransfer.
+ }
+}
+function removeSelectedPdfFile(index){
+ selectedPdfFiles.splice(index,1);
+ syncPdfFileInput();
+ renderSelectedPdfFiles();
+}
 function renderSelectedPdfFiles(){
- const files=Array.from(pdfFileInput.files||[]);
  selectedPdfList.replaceChildren();
- if(!files.length){selectedPdfList.textContent="ابھی کوئی PDF منتخب نہیں کی گئی۔";return;}
+ if(!selectedPdfFiles.length){selectedPdfList.textContent="ابھی کوئی PDF منتخب نہیں کی گئی۔";return;}
  const heading=document.createElement("strong");
- heading.textContent=files.length+" PDF منتخب ہیں — کل سائز: "+formatPdfSize(files.reduce((sum,file)=>sum+file.size,0));
+ heading.textContent=selectedPdfFiles.length+" PDF منتخب ہیں — کل سائز: "+formatPdfSize(selectedPdfFiles.reduce((sum,file)=>sum+file.size,0));
  selectedPdfList.append(heading);
  const list=document.createElement("ol");
  list.style.cssText="margin:8px 0 0;padding-right:24px;direction:rtl;text-align:right";
- files.forEach(file=>{
+ selectedPdfFiles.forEach((file,index)=>{
   const row=document.createElement("li");
-  row.style.cssText="margin:5px 0;overflow-wrap:anywhere";
-  row.textContent=file.name+" ("+formatPdfSize(file.size)+")";
+  row.style.cssText="display:flex;align-items:center;gap:8px;margin:7px 0;overflow-wrap:anywhere";
+  const name=document.createElement("span");
+  name.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere";
+  name.textContent=file.name+" ("+formatPdfSize(file.size)+")";
+  const remove=document.createElement("button");
+  remove.type="button";
+  remove.textContent="×";
+  remove.title="یہ PDF فہرست سے ہٹائیں";
+  remove.setAttribute("aria-label",file.name+" کو منتخب فہرست سے ہٹائیں");
+  remove.style.cssText="flex:0 0 34px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#b3261e;color:#fff;font-size:24px;line-height:1;cursor:pointer";
+  remove.addEventListener("click",()=>removeSelectedPdfFile(index));
+  row.append(name,remove);
   list.append(row);
  });
  selectedPdfList.append(list);
 }
-pdfFileInput.addEventListener("change",renderSelectedPdfFiles);
+pdfFileInput.addEventListener("change",()=>{
+ selectedPdfFiles=Array.from(pdfFileInput.files||[]);
+ renderSelectedPdfFiles();
+});
 document.getElementById("uploadPdf").addEventListener("click",async()=>{
  const button=document.getElementById("uploadPdf"),status=document.getElementById("uploadMessage");
- const files=Array.from(pdfFileInput.files||[]);
+ const files=selectedPdfFiles.slice();
  const type=document.getElementById("itemType").value,month=document.getElementById("itemMonth").value,opportunity=document.getElementById("itemOpportunity").value;
  const bookFolder=document.getElementById("bookFolder").value.trim()||"دیگر کتب";
  if(!supabaseClient){status.textContent="سرور سے رابطہ قائم نہیں۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔";return;}
@@ -409,7 +436,7 @@ document.getElementById("uploadPdf").addEventListener("click",async()=>{
   try{await loadPublicLibrary();}catch(refreshError){refreshWarning=" فہرست تازہ کرنے میں مسئلہ آیا؛ ایپ دوبارہ کھول کر دیکھیں۔";}
   const details=failed.slice(0,5).join(" | ");
   status.textContent=uploaded+" از "+files.length+" PDF کامیابی سے اپلوڈ ہوئیں۔"+(failed.length?" ناکام فائلیں: "+details+(failed.length>5?" | مزید "+(failed.length-5)+" فائلیں ناکام ہوئیں۔":""):" تمام فائلیں اپلوڈ ہو گئیں۔")+refreshWarning;
-  if(uploaded===files.length){pdfFileInput.value="";renderSelectedPdfFiles();}
+  if(uploaded===files.length){selectedPdfFiles=[];pdfFileInput.value="";renderSelectedPdfFiles();}
  }catch(error){
   status.textContent="اپلوڈ کے دوران خرابی: "+(error.message||String(error));
  }finally{
