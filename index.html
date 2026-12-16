@@ -315,6 +315,11 @@ document.getElementById("uploadPdf").addEventListener("click",async()=>{
 if(supabaseClient){supabaseClient.auth.onAuthStateChange(()=>{setTimeout(refreshAdminState,0);});refreshAdminState();}
 function getOfflineItems(){try{return JSON.parse(localStorage.getItem(offlineMetaKey)||"[]");}catch(e){return [];}}
 function setOfflineItems(items){localStorage.setItem(offlineMetaKey,JSON.stringify(items));}
+const favoriteBooksStorageKey="irfanIslamicLibraryFavoriteBooksV1";
+let savedLibraryView="offline";
+function getFavoriteBookIds(){try{return JSON.parse(localStorage.getItem(favoriteBooksStorageKey)||"[]").map(String);}catch(e){return [];}}
+function isFavoriteBook(item){return item&&item.item_type==="book"&&getFavoriteBookIds().includes(String(item.id));}
+function toggleFavoriteBook(item){let ids=getFavoriteBookIds();const id=String(item.id);if(ids.includes(id))ids=ids.filter(x=>x!==id);else ids.push(id);try{localStorage.setItem(favoriteBooksStorageKey,JSON.stringify(ids));}catch(e){}renderSavedLibrary();return ids.includes(id);}
 function getRecentItems(){try{return JSON.parse(localStorage.getItem(recentStorageKey)||"[]");}catch(e){return [];}}
 function saveRecentItem(item){const list=getRecentItems().filter(x=>x.id!==item.id);list.unshift({id:item.id,title:item.title,item_type:item.item_type,storage_path:item.storage_path,url:supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl,seen_at:new Date().toISOString()});localStorage.setItem(recentStorageKey,JSON.stringify(list.slice(0,20)));let counts={};try{counts=JSON.parse(localStorage.getItem(popularityStorageKey)||"{}");}catch(e){counts={};}counts[item.id]=(Number(counts[item.id])||0)+1;try{localStorage.setItem(popularityStorageKey,JSON.stringify(counts));}catch(e){}renderRecentItems();renderHomeDashboard();}
 function renderRecentItems(){const list=document.getElementById("recentList");if(!list)return;list.replaceChildren();const items=getRecentItems();if(!items.length){list.innerHTML='<p class="empty-state">ابھی کوئی کتاب یا بیان نہیں کھولا گیا۔</p>';return;}items.forEach(x=>{const row=document.createElement("article");row.className="item";const title=document.createElement("div");title.className="item-title";title.textContent=x.title;const open=document.createElement("button");open.className="action-button primary";open.textContent="دوبارہ پڑھیں";open.addEventListener("click",()=>openPdfItem(x));row.append(title,open);list.append(row);});}
@@ -484,6 +489,7 @@ function makeLibraryRow(item){
  const title=document.createElement("div");title.className="item-title";title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
   let cover=null;if(item.item_type==="book"){cover=document.createElement("div");cover.className="book-cover book-cover-loading";cover.textContent="ٹائٹل پیج لوڈ ہو رہا ہے۔۔۔";makeBookCover(item,url,cover);}
  const actions=document.createElement("div");actions.className="item-actions";
+ if(item.item_type==="book"){const favorite=document.createElement("button");favorite.type="button";favorite.className="action-button";const paintFavorite=()=>{favorite.textContent=isFavoriteBook(item)?"★ پسندیدہ":"☆ پسندیدہ بنائیں";};paintFavorite();favorite.addEventListener("click",()=>{toggleFavoriteBook(item);paintFavorite();});actions.append(favorite);}
  const open=document.createElement("button");open.type="button";open.className="action-button primary";open.textContent="PDF پڑھیں";open.addEventListener("click",()=>openPdfItem({...item,url}));
  const download=document.createElement("a");download.className="action-link";download.textContent="ڈاؤن لوڈ";
  const safeName=(item.title||"document").replace(/[\\/:*?"<>|]/g,"-").replace(/\\s+/g," ").trim()||"document";
@@ -582,6 +588,15 @@ function makeLibraryRow(item){
 }
 async function renderSavedLibrary(){
  const list=document.getElementById("savedList");if(!list)return;list.replaceChildren();
+ const offlineButton=document.getElementById("showOfflineBooks"),favoriteButton=document.getElementById("showFavoriteBooks");
+ if(offlineButton)offlineButton.classList.toggle("primary",savedLibraryView==="offline");
+ if(favoriteButton)favoriteButton.classList.toggle("primary",savedLibraryView==="favorites");
+ if(savedLibraryView==="favorites"){
+  const favorites=publicLibraryItems.filter(x=>x.item_type==="book"&&isFavoriteBook(x));
+  if(!favorites.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="ابھی کوئی پسندیدہ کتاب منتخب نہیں۔ کتابوں کے ساتھ ☆ پسندیدہ بنائیں دبائیں۔";list.append(empty);return;}
+  favorites.forEach(item=>{const row=document.createElement("article");row.className="item";const title=document.createElement("div");title.className="item-title";title.textContent=item.title;const actions=document.createElement("div");actions.className="item-actions";const open=document.createElement("button");open.type="button";open.className="action-button primary";open.textContent="PDF پڑھیں";open.addEventListener("click",()=>openPdfItem(item));const remove=document.createElement("button");remove.type="button";remove.className="action-button";remove.textContent="پسندیدہ سے ہٹائیں";remove.addEventListener("click",()=>{toggleFavoriteBook(item);});actions.append(open,remove);row.append(title,actions);list.append(row);});
+  return;
+ }
  const saved=getOfflineItems();
  if(!saved.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="ابھی کوئی PDF آف لائن محفوظ نہیں کی گئی۔";list.append(empty);return;}
  for (const item of saved) {
@@ -589,26 +604,13 @@ async function renderSavedLibrary(){
    const title=document.createElement("div");title.className="item-title";title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
    const actions=document.createElement("div");actions.className="item-actions";
    const open=document.createElement("button");open.type="button";open.className="action-button primary";open.textContent="PDF پڑھیں";open.addEventListener("click",()=>openPdfItem(item));
-   try{
-     const cache=await caches.open(offlineCacheName);
-     const cached=await cache.match(item.url);
-     if(cached){
-       const blob=await cached.blob();
-       open.href=URL.createObjectURL(blob);
-       open.removeAttribute("target");
-       open.textContent="آف لائن کھولیں";
-     }
-   }catch(e){}
-   const remove=document.createElement("button");remove.type="button";remove.className="action-button";remove.textContent="ہٹائیں";
-   remove.addEventListener("click",async()=>{
-     const cache=await caches.open(offlineCacheName);
-     await cache.delete(item.url);
-     setOfflineItems(getOfflineItems().filter(x=>x.id!==item.id));
-     renderSavedLibrary();
-   });
+   try{const cache=await caches.open(offlineCacheName);const cached=await cache.match(item.url);if(cached){const blob=await cached.blob();open.href=URL.createObjectURL(blob);open.removeAttribute("target");open.textContent="آف لائن کھولیں";}}catch(e){}
+   const remove=document.createElement("button");remove.type="button";remove.className="action-button";remove.textContent="ہٹائیں";remove.addEventListener("click",async()=>{const cache=await caches.open(offlineCacheName);await cache.delete(item.url);setOfflineItems(getOfflineItems().filter(x=>x.id!==item.id));renderSavedLibrary();});
    const share=document.createElement("button");share.type="button";share.className="action-button";share.textContent="شیئر کریں";share.addEventListener("click",()=>shareLibraryItem(item));actions.append(open,share,remove);row.append(title,actions);list.append(row);
  }
 }
+document.getElementById("showOfflineBooks")?.addEventListener("click",()=>{savedLibraryView="offline";renderSavedLibrary();});
+document.getElementById("showFavoriteBooks")?.addEventListener("click",()=>{savedLibraryView="favorites";renderSavedLibrary();});
 function checkNewContentNotifications(){const ids=[...publicLibraryItems.map(x=>x.id),...writtenNaats.map(x=>"naat:"+x.id)];let previous=[];try{previous=JSON.parse(localStorage.getItem(seenContentStorageKey)||"null");}catch(e){}const current=new Set(ids);const added=previous===null?[]:ids.filter(id=>!previous.includes(id));const newItems=[...publicLibraryItems.filter(x=>added.includes(x.id)),...writtenNaats.filter(x=>added.includes("naat:"+x.id)).map(x=>({id:x.id,title:x.title,item_type:"naat"}))];const list=document.getElementById("newContentList");if(list){list.replaceChildren();if(!newItems.length){list.textContent="فی الحال کوئی نیا مواد نہیں۔";}else newItems.forEach(x=>{const p=document.createElement("p");p.className="status-chip";p.textContent=(x.item_type==="book"?"نئی کتاب: ":x.item_type==="naat"?"نئی نعت: ":"نیا بیان: ")+x.title;list.append(p);});}if(added.length&&"Notification"in window&&Notification.permission==="granted"){new Notification("اسلامی لائبریری میں نیا مواد",{body:newItems.slice(0,3).map(x=>x.title).join("، ")||"نیا مواد شامل کیا گیا ہے۔"});}localStorage.setItem(seenContentStorageKey,JSON.stringify(ids));}
 document.getElementById("enableNotifications").addEventListener("click",async()=>{const status=document.getElementById("notificationStatus");if(!("Notification"in window)){status.textContent="یہ براؤزر نوٹیفکیشن کی سہولت فراہم نہیں کرتا۔";return;}const permission=await Notification.requestPermission();status.textContent=permission==="granted"?"اطلاع فعال ہو گئی۔ نئی اپڈیٹس ایپ کھولنے پر چیک ہوں گی۔": "اجازت نہیں ملی؛ براؤزر کی Site Settings میں Notifications فعال کریں۔";});
 function showOpportunitySpeeches(opportunity){
