@@ -176,6 +176,21 @@ function makeLibraryRow(item){
     await loadPublicLibrary();
    });
    actions.append(rename);
+  } else if(item.item_type==="speech"){
+   const rename=document.createElement("button");rename.type="button";rename.className="action-button";rename.textContent="نام تبدیل کریں";
+   rename.addEventListener("click",async()=>{
+    const nextTitle=prompt("بیان کا نیا نام درج کریں:",item.title);
+    if(nextTitle===null)return;
+    const cleanedTitle=nextTitle.trim();
+    if(!cleanedTitle){alert("بیان کا نام خالی نہیں ہو سکتا۔");return;}
+    if(cleanedTitle===item.title)return;
+    rename.disabled=true;rename.textContent="محفوظ ہو رہا ہے۔۔۔";
+    const {error:renameError}=await supabaseClient.from("library_items").update({title:cleanedTitle}).eq("id",item.id);
+    if(renameError){rename.disabled=false;rename.textContent="نام تبدیل کریں";alert("نام تبدیل نہیں ہو سکا: "+renameError.message);return;}
+    try{setOfflineItems(getOfflineItems().map(x=>x.id===item.id?{...x,title:cleanedTitle}:x));}catch(e){}
+    await loadPublicLibrary();
+   });
+   actions.append(rename);
   }
   const remove=document.createElement("button");remove.type="button";remove.className="action-button";remove.textContent="حذف کریں";
   remove.addEventListener("click",async()=>{
