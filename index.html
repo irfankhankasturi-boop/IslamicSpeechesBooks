@@ -126,6 +126,7 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
  <div class="viewer-search" style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:6px">
   <input id="viewerTextSearch" type="search" placeholder="کتاب میں لفظ یا عبارت تلاش کریں" aria-label="کتاب میں تلاش" style="flex:1;min-width:170px;max-width:360px;padding:9px;border-radius:8px;border:1px solid #d4b36a">
   <button type="button" id="viewerSearchButton">تلاش کریں 🔎</button>
+  <button type="button" id="viewerOcrSearchButton">OCR سے تلاش کریں</button>
  </div>
  <div id="viewerSearchResults" style="color:white;text-align:center;max-height:150px;overflow:auto"></div>
  <div id="pdfCanvasWrap"><canvas id="pdfCanvas"></canvas><iframe id="nativeSpeechFrame" title="بیان PDF" style="display:none;width:100%;height:calc(100vh - 190px);min-height:420px;border:0;background:white"></iframe></div>
@@ -136,6 +137,7 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
 <script src="./supabase-config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 let supabaseClient = null;
 let publicLibraryItems = [];
@@ -169,6 +171,7 @@ const popularityStorageKey="irfanIslamicLibraryPopularityV1";
 const themeStorageKey="irfanIslamicLibraryThemeV1";
 const seenContentStorageKey="irfanIslamicLibrarySeenContentV1";
 let activePdf=null,activePdfPage=1,activePdfScale=1.15,activePdfItem=null;
+let activePdfOcrIndex=null,activePdfOcrIndexId=null;
 let pdfBookmarks={};try{pdfBookmarks=JSON.parse(localStorage.getItem(bookmarkStorageKey)||"{}");}catch(e){pdfBookmarks={};}
 const backendStatus = document.getElementById("backendStatus");
 if (window.supabase && window.SUPABASE_CONFIG) {
@@ -394,6 +397,74 @@ async function searchInsidePdf(){
  }catch(error){resultsBox.textContent="کتاب میں تلاش مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔";}
 }
 document.getElementById("viewerSearchButton").addEventListener("click",searchInsidePdf);
+
+async function searchInsidePdfWithOcr(){
+ const button=document.getElementById("viewerOcrSearchButton");
+ const resultsBox=document.getElementById("viewerSearchResults");
+ if(!activePdf){resultsBox.textContent="پہلے کوئی کتاب کھولیں۔";return;}
+ const queryAliases=pdfSearchAliases(document.getElementById("viewerTextSearch").value);
+ if(!queryAliases.length){resultsBox.textContent="تلاش کے لیے کوئی لفظ یا عبارت لکھیں۔";return;}
+ if(!window.Tesseract){resultsBox.textContent="OCR سہولت لوڈ نہیں ہوئی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔";return;}
+ const pdfAtStart=activePdf,pdfId=activePdfItem&&activePdfItem.id;
+ button.disabled=true;
+ resultsBox.textContent="اردو OCR تیار ہو رہا ہے۔۔۔ پہلی مرتبہ زبان کا ڈیٹا لوڈ ہونے میں وقت لگ سکتا ہے۔";
+ let worker=null;
+ try{
+  if(!activePdfOcrIndex||activePdfOcrIndexId!==pdfId){
+   const index=[];
+   worker=await Tesseract.createWorker("urd+eng",1,{
+    langPath:"https://tessdata.projectnaptha.com/4.0.0",
+    logger:message=>{
+     if(activePdf===pdfAtStart&&message&&message.status==="recognizing text"){
+      const percent=Math.round((message.progress||0)*100);
+      resultsBox.textContent="OCR متن پڑھ رہا ہے۔۔۔ "+percent+"٪";
+     }
+    }
+   });
+   for(let pageNo=1;pageNo<=pdfAtStart.numPages;pageNo++){
+    if(activePdf!==pdfAtStart)return;
+    resultsBox.textContent="OCR صفحات پڑھ رہا ہے۔۔۔ "+pageNo+" / "+pdfAtStart.numPages;
+    const page=await pdfAtStart.getPage(pageNo);
+    const viewport=page.getViewport({scale:1.7});
+    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    await page.render({canvasContext:ctx,viewport}).promise;
+    const recognized=await worker.recognize(canvas);
+    const textValue=recognized&&recognized.data?recognized.data.text||"":"";
+    index.push({page:pageNo,text:textValue,normalized:normalizePdfSearchText(textValue)});
+    canvas.width=1;canvas.height=1;
+   }
+   if(activePdf!==pdfAtStart)return;
+   activePdfOcrIndex=index;activePdfOcrIndexId=pdfId;
+  }
+  if(activePdf!==pdfAtStart)return;
+  const matches=activePdfOcrIndex.filter(page=>queryAliases.some(query=>page.normalized.includes(query)));
+  resultsBox.replaceChildren();
+  if(!matches.length){resultsBox.textContent="OCR نے بھی یہ لفظ نہیں پہچانا۔ ممکن ہے اسکین دھندلا ہو یا لفظ کی شکل مختلف ہو۔";return;}
+  const heading=document.createElement("p");
+  heading.textContent="OCR نتائج: "+matches.length+" صفحات۔ نتیجے پر دبائیں تو متعلقہ صفحہ کھل جائے گا۔";
+  resultsBox.append(heading);
+  matches.slice(0,60).forEach(match=>{
+   const row=document.createElement("button");row.type="button";
+   row.style.cssText="display:block;width:100%;margin:4px 0;padding:8px;border:1px solid #d4b36a;border-radius:8px;background:#fffdf7;color:#075b48;text-align:right;white-space:normal";
+   row.textContent="صفحہ "+match.page+" — "+(match.text.slice(0,150)||"OCR نتیجہ");
+   row.addEventListener("click",async()=>{
+    if(activePdf!==pdfAtStart)return;
+    activePdfPage=match.page;savePdfPage();await renderPdfViewerPage();
+    document.getElementById("viewerMessage").textContent="OCR تلاش کا نتیجہ: صفحہ "+match.page;
+   });
+   resultsBox.append(row);
+  });
+  if(matches.length>60){const more=document.createElement("p");more.textContent="مزید نتائج موجود ہیں؛ پہلے 60 صفحات دکھائے گئے ہیں۔";resultsBox.append(more);}
+ }catch(error){
+  resultsBox.textContent="OCR مکمل نہیں ہو سکا۔ انٹرنیٹ یا PDF کی دستیابی چیک کرکے دوبارہ کوشش کریں۔";
+ }finally{
+  if(worker){try{await worker.terminate();}catch(e){}}
+  button.disabled=false;
+ }
+}
+document.getElementById("viewerOcrSearchButton").addEventListener("click",searchInsidePdfWithOcr);
+
 document.getElementById("viewerTextSearch").addEventListener("keydown",event=>{if(event.key==="Enter")searchInsidePdf();});
 async function renderPdfViewerPage(){
  if(!activePdf)return;
