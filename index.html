@@ -45,7 +45,7 @@ body.dark .action-button.primary,body.dark .action-link.primary{background:#397c
 #pdfViewer .viewer-toolbar button{border:1px solid #d4b36a;border-radius:9px;background:#fffdf7;color:#075b48;padding:7px 11px;font-size:15px}
 #pdfViewerTitle{color:white;text-align:center;font-size:19px;margin:5px}
 #pdfCanvasWrap{margin:0 auto;background:white;max-width:100%;overflow:auto;box-shadow:0 3px 18px #0008}
-#pdfCanvas{display:block;max-width:100%;height:auto}
+#pdfCanvas{display:block;max-width:none;height:auto}
 .status-chip{display:inline-block;border-radius:20px;padding:3px 8px;background:#e9f1e8;color:#276447;font-size:13px}
 body.dark .status-chip{background:#294b3a;color:#d7f4df}
 @media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#booksList{grid-template-columns:repeat(3,minmax(0,1fr))}#booksList .book-cover{height:220px}}
@@ -286,13 +286,37 @@ function getRecentItems(){try{return JSON.parse(localStorage.getItem(recentStora
 function saveRecentItem(item){const list=getRecentItems().filter(x=>x.id!==item.id);list.unshift({id:item.id,title:item.title,item_type:item.item_type,storage_path:item.storage_path,url:supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl,seen_at:new Date().toISOString()});localStorage.setItem(recentStorageKey,JSON.stringify(list.slice(0,20)));renderRecentItems();}
 function renderRecentItems(){const list=document.getElementById("recentList");if(!list)return;list.replaceChildren();const items=getRecentItems();if(!items.length){list.innerHTML='<p class="empty-state">ابھی کوئی کتاب یا بیان نہیں کھولا گیا۔</p>';return;}items.forEach(x=>{const row=document.createElement("article");row.className="item";const title=document.createElement("div");title.className="item-title";title.textContent=x.title;const open=document.createElement("button");open.className="action-button primary";open.textContent="دوبارہ پڑھیں";open.addEventListener("click",()=>openPdfItem(x));row.append(title,open);list.append(row);});}
 function savePdfPage(){if(!activePdfItem)return;pdfBookmarks[activePdfItem.id]=activePdfPage;try{localStorage.setItem(bookmarkStorageKey,JSON.stringify(pdfBookmarks));}catch(e){}}
-async function renderPdfViewerPage(){if(!activePdf)return;const page=await activePdf.getPage(activePdfPage),viewport=page.getViewport({scale:activePdfScale}),canvas=document.getElementById("pdfCanvas"),ctx=canvas.getContext("2d");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:ctx,viewport}).promise;document.getElementById("viewerPageInfo").textContent=activePdfPage+" / "+activePdf.numPages;document.getElementById("viewerPrevious").disabled=activePdfPage<=1;document.getElementById("viewerNext").disabled=activePdfPage>=activePdf.numPages;}
+let activePdfRenderTask=null;
+async function renderPdfViewerPage(){
+ if(!activePdf)return;
+ const pdfAtStart=activePdf;
+ if(activePdfRenderTask){
+  const previousTask=activePdfRenderTask;
+  try{previousTask.cancel();}catch(e){}
+  try{await previousTask.promise;}catch(e){}
+  if(activePdf!==pdfAtStart)return;
+ }
+ const page=await pdfAtStart.getPage(activePdfPage);
+ if(activePdf!==pdfAtStart)return;
+ const viewport=page.getViewport({scale:activePdfScale});
+ const canvas=document.getElementById("pdfCanvas"),ctx=canvas.getContext("2d");
+ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+ const task=page.render({canvasContext:ctx,viewport});
+ activePdfRenderTask=task;
+ try{await task.promise;}
+ catch(e){if(e&&e.name!=="RenderingCancelledException")throw e;}
+ finally{if(activePdfRenderTask===task)activePdfRenderTask=null;}
+ if(activePdf!==pdfAtStart)return;
+ document.getElementById("viewerPageInfo").textContent=activePdfPage+" / "+activePdf.numPages;
+ document.getElementById("viewerPrevious").disabled=activePdfPage<=1;
+ document.getElementById("viewerNext").disabled=activePdfPage>=activePdf.numPages;
+}
 async function openPdfItem(item){if(!window.pdfjsLib){alert("PDF ریڈر لوڈ نہیں ہوا۔ انٹرنیٹ کے ساتھ دوبارہ کوشش کریں۔");return;}saveRecentItem(item);activePdfItem=item;activePdfPage=Math.max(1,Number(pdfBookmarks[item.id])||1);activePdfScale=1.15;const modal=document.getElementById("pdfViewer");modal.classList.add("active");document.getElementById("pdfViewerTitle").textContent=item.title;document.getElementById("viewerMessage").textContent="PDF لوڈ ہو رہی ہے۔۔۔";try{const cache=await caches.open(offlineCacheName),cached=await cache.match(item.url||supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl);if(cached){const blob=await cached.blob();activePdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;}else{const url=item.url||supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;activePdf=await pdfjsLib.getDocument({url,withCredentials:false}).promise;}if(activePdfPage>activePdf.numPages)activePdfPage=1;document.getElementById("viewerMessage").textContent="";await renderPdfViewerPage();}catch(e){document.getElementById("viewerMessage").textContent="PDF نہیں کھل سکی۔ انٹرنیٹ یا فائل کی دستیابی چیک کریں۔";}}
 document.getElementById("viewerClose").addEventListener("click",()=>{document.getElementById("pdfViewer").classList.remove("active");if(activePdf){activePdf.destroy();activePdf=null;}activePdfItem=null;});
 document.getElementById("viewerPrevious").addEventListener("click",async()=>{if(activePdf&&activePdfPage>1){activePdfPage--;savePdfPage();await renderPdfViewerPage();}});
 document.getElementById("viewerNext").addEventListener("click",async()=>{if(activePdf&&activePdfPage<activePdf.numPages){activePdfPage++;savePdfPage();await renderPdfViewerPage();}});
-document.getElementById("viewerZoomIn").addEventListener("click",async()=>{if(activePdf){activePdfScale=Math.min(2.5,activePdfScale+.2);await renderPdfViewerPage();}});
-document.getElementById("viewerZoomOut").addEventListener("click",async()=>{if(activePdf){activePdfScale=Math.max(.6,activePdfScale-.2);await renderPdfViewerPage();}});
+document.getElementById("viewerZoomIn").addEventListener("click",async()=>{if(activePdf){activePdfScale=Math.min(3,Math.round((activePdfScale+.25)*100)/100);document.getElementById("viewerMessage").textContent="زوم ہو رہا ہے۔۔۔";try{await renderPdfViewerPage();}finally{document.getElementById("viewerMessage").textContent="";}}});
+document.getElementById("viewerZoomOut").addEventListener("click",async()=>{if(activePdf){activePdfScale=Math.max(.5,Math.round((activePdfScale-.25)*100)/100);document.getElementById("viewerMessage").textContent="زوم ہو رہا ہے۔۔۔";try{await renderPdfViewerPage();}finally{document.getElementById("viewerMessage").textContent="";}}});
 document.getElementById("viewerBookmark").addEventListener("click",()=>{savePdfPage();document.getElementById("viewerMessage").textContent="صفحہ "+activePdfPage+" محفوظ ہو گیا۔ اگلی بار کتاب اسی صفحے سے کھلے گی۔";});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("pdfViewer").classList.contains("active"))document.getElementById("viewerClose").click();});
 function renderOfflineStatus(container,item){const saved=getOfflineItems().some(x=>x.id===item.id);const chip=document.createElement("span");chip.className="status-chip";chip.textContent=saved?"آف لائن محفوظ ✓":"صرف آن لائن";container.append(chip);}
