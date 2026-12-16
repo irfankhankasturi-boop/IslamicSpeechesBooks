@@ -120,15 +120,11 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
   <button type="button" id="viewerNext">اگلا صفحہ</button>
   <button type="button" id="viewerZoomOut">−</button>
   <button type="button" id="viewerZoomIn">+</button>
-  <button type="button" id="viewerBookmark">صفحہ محفوظ کریں ★</button>
+  <button type="button" id="viewerPageFavorite">پسندیدہ صفحہ ☆</button>
+  <button type="button" id="viewerShowPageFavorites">پسندیدہ صفحات ★</button>
 
  </div>
- <div class="viewer-search" style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:6px">
-  <input id="viewerTextSearch" type="search" placeholder="کتاب میں لفظ یا عبارت تلاش کریں" aria-label="کتاب میں تلاش" style="flex:1;min-width:170px;max-width:360px;padding:9px;border-radius:8px;border:1px solid #d4b36a">
-  <button type="button" id="viewerSearchButton">تلاش کریں 🔎</button>
-  <button type="button" id="viewerOcrSearchButton">OCR سے تلاش کریں</button>
- </div>
- <div id="viewerSearchResults" style="color:white;text-align:center;max-height:150px;overflow:auto"></div>
+ <div id="pdfPageFavoritesList" hidden style="color:white;text-align:center;max-height:180px;overflow:auto;padding:6px"></div>
  <div id="pdfCanvasWrap"><canvas id="pdfCanvas"></canvas><iframe id="nativeSpeechFrame" title="بیان PDF" style="display:none;width:100%;height:calc(100vh - 190px);min-height:420px;border:0;background:white"></iframe></div>
  <p id="viewerMessage" role="status" style="color:white;text-align:center"></p>
 </div>
@@ -137,7 +133,6 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
 <script src="./supabase-config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 let supabaseClient = null;
 let publicLibraryItems = [];
@@ -171,7 +166,6 @@ const popularityStorageKey="irfanIslamicLibraryPopularityV1";
 const themeStorageKey="irfanIslamicLibraryThemeV1";
 const seenContentStorageKey="irfanIslamicLibrarySeenContentV1";
 let activePdf=null,activePdfPage=1,activePdfScale=1.15,activePdfItem=null;
-let activePdfOcrIndex=null,activePdfOcrIndexId=null;
 let pdfBookmarks={};try{pdfBookmarks=JSON.parse(localStorage.getItem(bookmarkStorageKey)||"{}");}catch(e){pdfBookmarks={};}
 const backendStatus = document.getElementById("backendStatus");
 if (window.supabase && window.SUPABASE_CONFIG) {
@@ -323,9 +317,62 @@ function getRecentItems(){try{return JSON.parse(localStorage.getItem(recentStora
 function saveRecentItem(item){const list=getRecentItems().filter(x=>x.id!==item.id);list.unshift({id:item.id,title:item.title,item_type:item.item_type,storage_path:item.storage_path,url:supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl,seen_at:new Date().toISOString()});localStorage.setItem(recentStorageKey,JSON.stringify(list.slice(0,20)));let counts={};try{counts=JSON.parse(localStorage.getItem(popularityStorageKey)||"{}");}catch(e){counts={};}counts[item.id]=(Number(counts[item.id])||0)+1;try{localStorage.setItem(popularityStorageKey,JSON.stringify(counts));}catch(e){}renderRecentItems();renderHomeDashboard();}
 function renderRecentItems(){const list=document.getElementById("recentList");if(!list)return;list.replaceChildren();const items=getRecentItems();if(!items.length){list.innerHTML='<p class="empty-state">ابھی کوئی کتاب یا بیان نہیں کھولا گیا۔</p>';return;}items.forEach(x=>{const row=document.createElement("article");row.className="item";const title=document.createElement("div");title.className="item-title";title.textContent=x.title;const open=document.createElement("button");open.className="action-button primary";open.textContent="دوبارہ پڑھیں";open.addEventListener("click",()=>openPdfItem(x));row.append(title,open);list.append(row);});}
 function savePdfPage(){if(!activePdfItem)return;pdfBookmarks[activePdfItem.id]=activePdfPage;try{localStorage.setItem(bookmarkStorageKey,JSON.stringify(pdfBookmarks));}catch(e){}}
+const pdfPageFavoritesStorageKey="irfanIslamicLibraryPageFavoritesV1";
+let pdfPageFavorites={};
+try{pdfPageFavorites=JSON.parse(localStorage.getItem(pdfPageFavoritesStorageKey)||"{}");}catch(e){pdfPageFavorites={};}
+function getCurrentPdfFavorites(){
+ if(!activePdfItem)return [];
+ const pages=pdfPageFavorites[activePdfItem.id];
+ return Array.isArray(pages)?pages:[];
+}
+function updatePdfPageFavoriteButton(){
+ const button=document.getElementById("viewerPageFavorite");
+ if(!button)return;
+ const saved=getCurrentPdfFavorites().includes(activePdfPage);
+ button.textContent=saved?"پسندیدہ صفحہ ★":"پسندیدہ صفحہ ☆";
+ button.setAttribute("aria-pressed",saved?"true":"false");
+}
+function renderPdfPageFavorites(){
+ const panel=document.getElementById("pdfPageFavoritesList");
+ if(!panel)return;
+ panel.replaceChildren();
+ if(!activePdfItem){panel.hidden=true;return;}
+ const pages=getCurrentPdfFavorites().slice().sort((a,b)=>a-b);
+ panel.hidden=false;
+ if(!pages.length){panel.textContent="اس کتاب میں ابھی کوئی پسندیدہ صفحہ محفوظ نہیں۔";return;}
+ const heading=document.createElement("p");heading.textContent="پسندیدہ صفحات";panel.append(heading);
+ pages.forEach(pageNo=>{
+  const row=document.createElement("button");row.type="button";
+  row.style.cssText="margin:4px;padding:8px 12px;border:1px solid #d4b36a;border-radius:8px;background:#fffdf7;color:#075b48";
+  row.textContent="صفحہ "+pageNo+" ★";
+  row.addEventListener("click",async()=>{
+   if(!activePdf||!activePdfItem)return;
+   activePdfPage=pageNo;savePdfPage();await renderPdfViewerPage();
+   panel.hidden=true;
+  });
+  panel.append(row);
+ });
+}
+function togglePdfPageFavorite(){
+ if(!activePdfItem||!activePdf)return;
+ const pages=getCurrentPdfFavorites().slice();
+ const index=pages.indexOf(activePdfPage);
+ if(index>=0)pages.splice(index,1);else pages.push(activePdfPage);
+ pdfPageFavorites[activePdfItem.id]=pages.sort((a,b)=>a-b);
+ try{localStorage.setItem(pdfPageFavoritesStorageKey,JSON.stringify(pdfPageFavorites));}catch(e){}
+ updatePdfPageFavoriteButton();
+ const message=document.getElementById("viewerMessage");
+ message.textContent=index>=0?"یہ صفحہ پسندیدہ فہرست سے ہٹا دیا گیا۔":"یہ صفحہ پسندیدہ میں محفوظ ہو گیا۔";
+ const panel=document.getElementById("pdfPageFavoritesList");
+ if(!panel.hidden)renderPdfPageFavorites();
+}
+document.getElementById("viewerPageFavorite").addEventListener("click",togglePdfPageFavorite);
+document.getElementById("viewerShowPageFavorites").addEventListener("click",()=>{
+ const panel=document.getElementById("pdfPageFavoritesList");
+ if(panel.hidden)renderPdfPageFavorites();else panel.hidden=true;
+});
+
 let activePdfRenderTask=null;
-let activePdfTextIndex=null;
-let activePdfTextIndexId=null;
 function normalizePdfSearchText(value){
  return String(value||"").toLocaleLowerCase()
   .normalize("NFKC")
@@ -347,125 +394,6 @@ function pdfSearchAliases(value){
  }
  return [...aliases].filter(Boolean);
 }
-async function searchInsidePdf(){
- if(!activePdf){document.getElementById("viewerSearchResults").textContent="پہلے کوئی کتاب کھولیں۔";return;}
- const queryAliases=pdfSearchAliases(document.getElementById("viewerTextSearch").value);
- const resultsBox=document.getElementById("viewerSearchResults");
- resultsBox.replaceChildren();
- if(!queryAliases.length){resultsBox.textContent="تلاش کے لیے کوئی لفظ یا عبارت لکھیں۔";return;}
- const pdfAtStart=activePdf,pdfId=activePdfItem&&activePdfItem.id;
- resultsBox.textContent="کتاب کے صفحات میں تلاش جاری ہے۔۔۔";
- try{
-  if(!activePdfTextIndex||activePdfTextIndexId!==pdfId){
-   const index=[];let pagesWithText=0;
-   for(let pageNo=1;pageNo<=pdfAtStart.numPages;pageNo++){
-    if(activePdf!==pdfAtStart)return;
-    const page=await pdfAtStart.getPage(pageNo);
-    const content=await page.getTextContent({includeMarkedContent:true});
-    const parts=content.items.map(part=>typeof part.str==="string"?part.str:"").filter(Boolean);
-    const text=parts.join(" ").replace(/\s+/g," ").trim();
-    const compactText=parts.join("");
-    const normalized=normalizePdfSearchText(compactText);
-    const aliases=pdfSearchAliases(compactText);
-    if(normalized)pagesWithText++;
-    index.push({page:pageNo,text,normalized,aliases});
-    if(pageNo%5===0||pageNo===pdfAtStart.numPages){
-     resultsBox.textContent="تلاش جاری ہے۔۔۔ "+pageNo+" / "+pdfAtStart.numPages+" صفحات";
-     await new Promise(resolve=>setTimeout(resolve,0));
-    }
-   }
-   if(activePdf!==pdfAtStart)return;
-   activePdfTextIndex=index;activePdfTextIndexId=pdfId;
-   if(!pagesWithText){resultsBox.textContent="اس PDF میں قابلِ تلاش متن موجود نہیں۔ ممکن ہے یہ اسکین شدہ صفحات ہوں۔";return;}
-  }
-  if(activePdf!==pdfAtStart)return;
-  const matches=activePdfTextIndex.filter(page=>queryAliases.some(query=>page.normalized.includes(query)||page.aliases.some(alias=>alias.includes(query)||query.includes(alias))));
-  resultsBox.replaceChildren();
-  if(!matches.length){resultsBox.textContent="یہ لفظ یا عبارت کتاب کے قابلِ تلاش متن میں نہیں ملی۔";return;}
-  const heading=document.createElement("p");
-  heading.textContent="نتائج: "+matches.length+" صفحات۔ نتیجے پر دبائیں تو متعلقہ صفحہ کھل جائے گا。";
-  resultsBox.append(heading);
-  matches.slice(0,60).forEach(match=>{
-   const row=document.createElement("button");row.type="button";
-   row.style.cssText="display:block;width:100%;margin:4px 0;padding:8px;border:1px solid #d4b36a;border-radius:8px;background:#fffdf7;color:#075b48;text-align:right;white-space:normal";
-   const preview=match.text.length>170?match.text.slice(0,170)+"…":match.text;
-   row.textContent="صفحہ "+match.page+" — "+(preview||"متن دستیاب نہیں");
-   row.addEventListener("click",async()=>{if(activePdf!==pdfAtStart)return;activePdfPage=match.page;savePdfPage();await renderPdfViewerPage();document.getElementById("viewerMessage").textContent="تلاش کا نتیجہ: صفحہ "+match.page;});
-   resultsBox.append(row);
-  });
-  if(matches.length>60){const more=document.createElement("p");more.textContent="مزید نتائج موجود ہیں؛ پہلے 60 صفحات دکھائے گئے ہیں۔";resultsBox.append(more);}
- }catch(error){resultsBox.textContent="کتاب میں تلاش مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔";}
-}
-document.getElementById("viewerSearchButton").addEventListener("click",searchInsidePdf);
-
-async function searchInsidePdfWithOcr(){
- const button=document.getElementById("viewerOcrSearchButton");
- const resultsBox=document.getElementById("viewerSearchResults");
- if(!activePdf){resultsBox.textContent="پہلے کوئی کتاب کھولیں۔";return;}
- const queryAliases=pdfSearchAliases(document.getElementById("viewerTextSearch").value);
- if(!queryAliases.length){resultsBox.textContent="تلاش کے لیے کوئی لفظ یا عبارت لکھیں۔";return;}
- if(!window.Tesseract){resultsBox.textContent="OCR سہولت لوڈ نہیں ہوئی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔";return;}
- const pdfAtStart=activePdf,pdfId=activePdfItem&&activePdfItem.id;
- button.disabled=true;
- resultsBox.textContent="اردو OCR تیار ہو رہا ہے۔۔۔ پہلی مرتبہ زبان کا ڈیٹا لوڈ ہونے میں وقت لگ سکتا ہے۔";
- let worker=null;
- try{
-  if(!activePdfOcrIndex||activePdfOcrIndexId!==pdfId){
-   const index=[];
-   worker=await Tesseract.createWorker("urd+eng",1,{
-    langPath:"https://tessdata.projectnaptha.com/4.0.0",
-    logger:message=>{
-     if(activePdf===pdfAtStart&&message&&message.status==="recognizing text"){
-      const percent=Math.round((message.progress||0)*100);
-      resultsBox.textContent="OCR متن پڑھ رہا ہے۔۔۔ "+percent+"٪";
-     }
-    }
-   });
-   for(let pageNo=1;pageNo<=pdfAtStart.numPages;pageNo++){
-    if(activePdf!==pdfAtStart)return;
-    resultsBox.textContent="OCR صفحات پڑھ رہا ہے۔۔۔ "+pageNo+" / "+pdfAtStart.numPages;
-    const page=await pdfAtStart.getPage(pageNo);
-    const viewport=page.getViewport({scale:1.7});
-    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
-    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    await page.render({canvasContext:ctx,viewport}).promise;
-    const recognized=await worker.recognize(canvas);
-    const textValue=recognized&&recognized.data?recognized.data.text||"":"";
-    index.push({page:pageNo,text:textValue,normalized:normalizePdfSearchText(textValue)});
-    canvas.width=1;canvas.height=1;
-   }
-   if(activePdf!==pdfAtStart)return;
-   activePdfOcrIndex=index;activePdfOcrIndexId=pdfId;
-  }
-  if(activePdf!==pdfAtStart)return;
-  const matches=activePdfOcrIndex.filter(page=>queryAliases.some(query=>page.normalized.includes(query)));
-  resultsBox.replaceChildren();
-  if(!matches.length){resultsBox.textContent="OCR نے بھی یہ لفظ نہیں پہچانا۔ ممکن ہے اسکین دھندلا ہو یا لفظ کی شکل مختلف ہو۔";return;}
-  const heading=document.createElement("p");
-  heading.textContent="OCR نتائج: "+matches.length+" صفحات۔ نتیجے پر دبائیں تو متعلقہ صفحہ کھل جائے گا۔";
-  resultsBox.append(heading);
-  matches.slice(0,60).forEach(match=>{
-   const row=document.createElement("button");row.type="button";
-   row.style.cssText="display:block;width:100%;margin:4px 0;padding:8px;border:1px solid #d4b36a;border-radius:8px;background:#fffdf7;color:#075b48;text-align:right;white-space:normal";
-   row.textContent="صفحہ "+match.page+" — "+(match.text.slice(0,150)||"OCR نتیجہ");
-   row.addEventListener("click",async()=>{
-    if(activePdf!==pdfAtStart)return;
-    activePdfPage=match.page;savePdfPage();await renderPdfViewerPage();
-    document.getElementById("viewerMessage").textContent="OCR تلاش کا نتیجہ: صفحہ "+match.page;
-   });
-   resultsBox.append(row);
-  });
-  if(matches.length>60){const more=document.createElement("p");more.textContent="مزید نتائج موجود ہیں؛ پہلے 60 صفحات دکھائے گئے ہیں۔";resultsBox.append(more);}
- }catch(error){
-  resultsBox.textContent="OCR مکمل نہیں ہو سکا۔ انٹرنیٹ یا PDF کی دستیابی چیک کرکے دوبارہ کوشش کریں۔";
- }finally{
-  if(worker){try{await worker.terminate();}catch(e){}}
-  button.disabled=false;
- }
-}
-document.getElementById("viewerOcrSearchButton").addEventListener("click",searchInsidePdfWithOcr);
-
-document.getElementById("viewerTextSearch").addEventListener("keydown",event=>{if(event.key==="Enter")searchInsidePdf();});
 async function renderPdfViewerPage(){
  if(!activePdf)return;
  const pdfAtStart=activePdf;
@@ -491,11 +419,11 @@ async function renderPdfViewerPage(){
  catch(e){if(e&&e.name!=="RenderingCancelledException")throw e;}
  finally{if(activePdfRenderTask===task)activePdfRenderTask=null;}
  if(activePdf!==pdfAtStart)return;
- document.getElementById("viewerPageInfo").textContent=activePdfPage+" / "+activePdf.numPages;const jump=document.getElementById("viewerPageJump");if(jump){jump.max=activePdf.numPages;jump.value=activePdfPage;}
+ document.getElementById("viewerPageInfo").textContent=activePdfPage+" / "+activePdf.numPages;updatePdfPageFavoriteButton();const jump=document.getElementById("viewerPageJump");if(jump){jump.max=activePdf.numPages;jump.value=activePdfPage;}
  document.getElementById("viewerPrevious").disabled=activePdfPage<=1;
  document.getElementById("viewerNext").disabled=activePdfPage>=activePdf.numPages;
 }
-async function openPdfItem(item){activePdfTextIndex=null;activePdfTextIndexId=null;document.getElementById("viewerTextSearch").value="";document.getElementById("viewerSearchResults").replaceChildren();saveRecentItem(item);activePdfItem=item;activePdfPage=Math.max(1,Number(pdfBookmarks[item.id])||1);activePdfScale=1;const modal=document.getElementById("pdfViewer");modal.classList.add("active");document.getElementById("pdfViewerTitle").textContent=item.title;document.getElementById("viewerMessage").textContent="PDF لوڈ ہو رہی ہے۔۔۔";const pdfUrl=item.url||supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;const frame=document.getElementById("nativeSpeechFrame"),canvas=document.getElementById("pdfCanvas"),search=document.querySelector(".viewer-search"),results=document.getElementById("viewerSearchResults"),toolbarIds=["viewerPrevious","viewerPageInfo","viewerPageJump","viewerGoPage","viewerNext","viewerZoomOut","viewerZoomIn","viewerBookmark"];const isSpeech=item.item_type==="speech";frame.style.display=isSpeech?"block":"none";canvas.style.display=isSpeech?"none":"block";search.style.display=isSpeech?"none":"flex";results.style.display=isSpeech?"none":"block";toolbarIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=isSpeech?"none":"";});if(isSpeech){if(activePdf){try{activePdf.destroy();}catch(e){}activePdf=null;}modal.classList.remove("active");frame.src="about:blank";const speechLink=document.createElement("a");speechLink.href=pdfUrl;speechLink.target="_blank";speechLink.rel="noopener";speechLink.click();return;}frame.src="about:blank";if(!window.pdfjsLib){document.getElementById("viewerMessage").textContent="PDF ریڈر لوڈ نہیں ہوا۔ اصل PDF براؤزر میں کھولیں۔";return;}try{const cache=await caches.open(offlineCacheName),cached=await cache.match(pdfUrl);const pdfOptions={useSystemFonts:true,isEvalSupported:false,standardFontDataUrl:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/"};if(cached){const blob=await cached.blob();activePdf=await pdfjsLib.getDocument({...pdfOptions,data:await blob.arrayBuffer()}).promise;}else{activePdf=await pdfjsLib.getDocument({...pdfOptions,url:pdfUrl,withCredentials:false}).promise;}if(activePdfPage>activePdf.numPages)activePdfPage=1;const firstPage=await activePdf.getPage(activePdfPage);const baseViewport=firstPage.getViewport({scale:1});const wrapWidth=document.getElementById("pdfCanvasWrap").clientWidth||window.innerWidth-40;activePdfScale=Math.max(.35,Math.min(1.15,(wrapWidth-8)/baseViewport.width));document.getElementById("viewerMessage").textContent="";await renderPdfViewerPage();}catch(e){document.getElementById("viewerMessage").textContent="PDF نہیں کھل سکی۔ انٹرنیٹ یا فائل کی دستیابی چیک کریں۔";}}
+async function openPdfItem(item){saveRecentItem(item);activePdfItem=item;activePdfPage=Math.max(1,Number(pdfBookmarks[item.id])||1);activePdfScale=1;const modal=document.getElementById("pdfViewer");modal.classList.add("active");document.getElementById("pdfViewerTitle").textContent=item.title;document.getElementById("viewerMessage").textContent="PDF لوڈ ہو رہی ہے۔۔۔";const pdfUrl=item.url||supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;const frame=document.getElementById("nativeSpeechFrame"),canvas=document.getElementById("pdfCanvas"),favoritesPanel=document.getElementById("pdfPageFavoritesList"),toolbarIds=["viewerPrevious","viewerPageInfo","viewerPageJump","viewerGoPage","viewerNext","viewerZoomOut","viewerZoomIn","viewerPageFavorite","viewerShowPageFavorites"];const isSpeech=item.item_type==="speech";frame.style.display=isSpeech?"block":"none";canvas.style.display=isSpeech?"none":"block";favoritesPanel.style.display=isSpeech?"none":"";favoritesPanel.hidden=true;toolbarIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=isSpeech?"none":"";});if(isSpeech){if(activePdf){try{activePdf.destroy();}catch(e){}activePdf=null;}modal.classList.remove("active");frame.src="about:blank";const speechLink=document.createElement("a");speechLink.href=pdfUrl;speechLink.target="_blank";speechLink.rel="noopener";speechLink.click();return;}frame.src="about:blank";if(!window.pdfjsLib){document.getElementById("viewerMessage").textContent="PDF ریڈر لوڈ نہیں ہوا۔ اصل PDF براؤزر میں کھولیں۔";return;}try{const cache=await caches.open(offlineCacheName),cached=await cache.match(pdfUrl);const pdfOptions={useSystemFonts:true,isEvalSupported:false,standardFontDataUrl:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/"};if(cached){const blob=await cached.blob();activePdf=await pdfjsLib.getDocument({...pdfOptions,data:await blob.arrayBuffer()}).promise;}else{activePdf=await pdfjsLib.getDocument({...pdfOptions,url:pdfUrl,withCredentials:false}).promise;}if(activePdfPage>activePdf.numPages)activePdfPage=1;const firstPage=await activePdf.getPage(activePdfPage);const baseViewport=firstPage.getViewport({scale:1});const wrapWidth=document.getElementById("pdfCanvasWrap").clientWidth||window.innerWidth-40;activePdfScale=Math.max(.35,Math.min(1.15,(wrapWidth-8)/baseViewport.width));document.getElementById("viewerMessage").textContent="";await renderPdfViewerPage();}catch(e){document.getElementById("viewerMessage").textContent="PDF نہیں کھل سکی۔ انٹرنیٹ یا فائل کی دستیابی چیک کریں۔";}}
 document.getElementById("viewerClose").addEventListener("click",()=>{savePdfPage();document.getElementById("pdfViewer").classList.remove("active");document.getElementById("nativeSpeechFrame").src="about:blank";if(activePdfRenderTask){try{activePdfRenderTask.cancel();}catch(e){}activePdfRenderTask=null;}if(activePdf){activePdf.destroy();activePdf=null;}activePdfItem=null;});
 document.getElementById("viewerPrevious").addEventListener("click",async()=>{if(activePdf&&activePdfPage>1){activePdfPage--;savePdfPage();await renderPdfViewerPage();}});
 document.getElementById("viewerNext").addEventListener("click",async()=>{if(activePdf&&activePdfPage<activePdf.numPages){activePdfPage++;savePdfPage();await renderPdfViewerPage();}});
