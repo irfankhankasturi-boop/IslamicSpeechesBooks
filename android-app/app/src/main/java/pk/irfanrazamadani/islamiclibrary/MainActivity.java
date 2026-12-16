@@ -12,6 +12,7 @@ import android.webkit.DownloadListener;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -45,6 +46,21 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                String path = request.getUrl().getLastPathSegment();
+                if ("Jameel Noori Nastaleeq Regular.ttf".equals(path)) {
+                    try {
+                        return new WebResourceResponse(
+                            "font/ttf",
+                            null,
+                            getAssets().open("fonts/Jameel Noori Nastaleeq Regular.ttf")
+                        );
+                    } catch (java.io.IOException ignored) { }
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
