@@ -105,7 +105,7 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
 <section id="library" class="panel"><h2>میری لائبریری</h2><p>آف لائن محفوظ PDFs اور آپ کی پسندیدہ کتابیں ایک ہی جگہ۔</p><div class="item-actions" style="margin:12px 0"><button type="button" class="action-button primary" id="showOfflineBooks">آف لائن محفوظ</button><button type="button" class="action-button" id="showFavoriteBooks">پسندیدہ کتابیں ★</button></div><input id="savedLibrarySearch" type="search" placeholder="کتاب یا بیان کا نام تلاش کریں..." aria-label="میری لائبریری میں تلاش کریں"><div class="item-actions" style="margin:12px 0"><button type="button" class="action-button primary" id="exportPersonalLibrary">پسندیدہ فہرست کا بیک اَپ بنائیں</button><button type="button" class="action-button" id="importPersonalLibrary">بیک اَپ بحال کریں</button><input type="file" id="personalLibraryBackupFile" accept=".json,application/json" hidden></div><p id="personalLibraryBackupStatus" role="status" aria-live="polite"></p><div class="items" id="savedList"></div></section>
 <section id="pdfPageFavorites" class="panel"><h2>پسندیدہ صفحات ★</h2><p>آپ کی تمام کتابوں کے محفوظ صفحات یہاں ایک جگہ دکھائی دیں گے۔</p><div class="items" id="allPdfPageFavoritesList"></div></section>
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p><div class="items" id="downloadStatusList"></div></section>
-<section id="recent" class="panel"><h2>حال ہی میں دیکھی گئی چیزیں</h2><p>آپ کی حالیہ مطالعہ کردہ کتابیں اور بیانات اس ڈیوائس پر محفوظ رہیں گے۔</p><div class="items" id="recentList"></div></section>
+<section id="recent" class="panel"><h2>حال ہی میں دیکھی گئی چیزیں</h2><p>آپ کی حالیہ مطالعہ کردہ کتابیں اور بیانات اس ڈیوائس پر محفوظ رہیں گے۔</p><button type="button" class="action-button" id="clearRecentItems">تمام ہسٹری صاف کریں</button><div class="items" id="recentList"></div></section>
 <section id="updates" class="panel"><h2>نئی اپڈیٹس اور اطلاع</h2><p>نئے مواد کی اطلاع حاصل کرنے کے لیے براؤزر کی اجازت دیں۔ اطلاع ایپ کھولنے پر نئے مواد کی جانچ کرے گی۔</p><button type="button" class="action-button primary" id="enableNotifications">نئی اپڈیٹس کی اطلاع فعال کریں</button><p id="notificationStatus" role="status"></p><div class="items" id="newContentList"></div></section>
 <section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p>
 <div id="adminLogin"><p>صرف مجاز ایڈمن لاگ اِن کریں۔</p><input id="adminEmail" type="email" placeholder="Admin Gmail" autocomplete="username"><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="tile" id="adminSignIn">ایڈمن لاگ اِن</button><p id="adminMessage" role="status"></p></div>
@@ -356,7 +356,23 @@ async function restorePersonalLibraryBackup(file){
 
 function getRecentItems(){try{return JSON.parse(localStorage.getItem(recentStorageKey)||"[]");}catch(e){return [];}}
 function saveRecentItem(item){const list=getRecentItems().filter(x=>x.id!==item.id);list.unshift({id:item.id,title:item.title,item_type:item.item_type,storage_path:item.storage_path,url:supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl,seen_at:new Date().toISOString()});localStorage.setItem(recentStorageKey,JSON.stringify(list.slice(0,20)));let counts={};try{counts=JSON.parse(localStorage.getItem(popularityStorageKey)||"{}");}catch(e){counts={};}counts[item.id]=(Number(counts[item.id])||0)+1;try{localStorage.setItem(popularityStorageKey,JSON.stringify(counts));}catch(e){}renderRecentItems();renderHomeDashboard();}
-function renderRecentItems(){const list=document.getElementById("recentList");if(!list)return;list.replaceChildren();const items=getRecentItems();if(!items.length){list.innerHTML='<p class="empty-state">ابھی کوئی کتاب یا بیان نہیں کھولا گیا۔</p>';return;}items.forEach(x=>{const row=document.createElement("article");row.className="item";const title=document.createElement("div");title.className="item-title";title.textContent=x.title;const open=document.createElement("button");open.className="action-button primary";open.textContent="دوبارہ پڑھیں";open.addEventListener("click",()=>openPdfItem(x));row.append(title,open);list.append(row);});}
+function renderRecentItems(){
+ const list=document.getElementById("recentList");if(!list)return;list.replaceChildren();
+ const items=getRecentItems();
+ if(!items.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="ابھی کوئی کتاب یا بیان نہیں کھولا گیا۔";list.append(empty);return;}
+ items.forEach(x=>{
+  const row=document.createElement("article");row.className="item";
+  const title=document.createElement("div");title.className="item-title";title.textContent=x.title;
+  const actions=document.createElement("div");actions.className="item-actions";
+  const open=document.createElement("button");open.type="button";open.className="action-button primary";open.textContent="دوبارہ پڑھیں";open.addEventListener("click",()=>openPdfItem(x));
+  const remove=document.createElement("button");remove.type="button";remove.className="action-button";remove.textContent="ہسٹری سے ہٹائیں";remove.addEventListener("click",()=>{localStorage.setItem(recentStorageKey,JSON.stringify(getRecentItems().filter(item=>String(item.id)!==String(x.id))));renderRecentItems();});
+  actions.append(open,remove);row.append(title,actions);list.append(row);
+ });
+}
+document.getElementById("clearRecentItems")?.addEventListener("click",()=>{
+ if(!confirm("کیا آپ واقعی حال ہی میں دیکھی گئی تمام چیزوں کی ہسٹری صاف کرنا چاہتے ہیں؟"))return;
+ localStorage.removeItem(recentStorageKey);renderRecentItems();
+});
 function savePdfPage(){if(!activePdfItem)return;pdfBookmarks[activePdfItem.id]=activePdfPage;try{localStorage.setItem(bookmarkStorageKey,JSON.stringify(pdfBookmarks));}catch(e){}}
 const pdfPageFavoritesStorageKey="irfanIslamicLibraryPageFavoritesV1";
 let pdfPageFavorites={};
