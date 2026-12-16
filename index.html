@@ -212,16 +212,27 @@ function makeLibraryRow(item){
    actions.append(moveFolder);
   }
   if(item.item_type==="speech"){
-   const move=document.createElement("select");move.className="action-button";move.setAttribute("aria-label","بیان کا اسلامی مہینہ تبدیل کریں");
-   months.forEach(month=>{const option=document.createElement("option");option.value=month;option.textContent=month;move.append(option);});
-   move.value=item.islamic_month||months[0];
-   move.addEventListener("change",async()=>{
-    move.disabled=true;
-    const {error:moveError}=await supabaseClient.from("library_items").update({islamic_month:move.value}).eq("id",item.id);
-    if(moveError){alert("بیان منتقل نہیں ہو سکا: "+moveError.message);move.value=item.islamic_month||months[0];move.disabled=false;return;}
+   const moveMonth=document.createElement("select");moveMonth.className="action-button";moveMonth.setAttribute("aria-label","بیان کا اسلامی مہینہ تبدیل کریں");
+   const monthPlaceholder=document.createElement("option");monthPlaceholder.value="";monthPlaceholder.textContent="مہینے میں منتقل کریں";monthPlaceholder.disabled=true;moveMonth.append(monthPlaceholder);
+   months.forEach(month=>{const option=document.createElement("option");option.value=month;option.textContent=month;moveMonth.append(option);});
+   moveMonth.value=item.islamic_month||"";
+   moveMonth.addEventListener("change",async()=>{
+    moveMonth.disabled=true;
+    const {error:moveError}=await supabaseClient.from("library_items").update({islamic_month:moveMonth.value,speech_opportunity:null}).eq("id",item.id);
+    if(moveError){alert("بیان منتقل نہیں ہو سکا: "+moveError.message);moveMonth.value=item.islamic_month||"";moveMonth.disabled=false;return;}
     await loadPublicLibrary();
    });
-   actions.append(move);
+   const moveOpportunity=document.createElement("select");moveOpportunity.className="action-button";moveOpportunity.setAttribute("aria-label","بیان کا مخصوص موقع تبدیل کریں");
+   const opportunityPlaceholder=document.createElement("option");opportunityPlaceholder.value="";opportunityPlaceholder.textContent="موقع میں منتقل کریں";opportunityPlaceholder.disabled=true;moveOpportunity.append(opportunityPlaceholder);
+   managedOpportunities.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;moveOpportunity.append(option);});
+   moveOpportunity.value=item.speech_opportunity||"";
+   moveOpportunity.addEventListener("change",async()=>{
+    moveOpportunity.disabled=true;
+    const {error:moveError}=await supabaseClient.from("library_items").update({speech_opportunity:moveOpportunity.value,islamic_month:null}).eq("id",item.id);
+    if(moveError){alert("بیان منتقل نہیں ہو سکا: "+moveError.message);moveOpportunity.value=item.speech_opportunity||"";moveOpportunity.disabled=false;return;}
+    await loadPublicLibrary();
+   });
+   actions.append(moveMonth,moveOpportunity);
   }
  }
  if(cover)row.append(cover);row.append(title,actions);return row;
