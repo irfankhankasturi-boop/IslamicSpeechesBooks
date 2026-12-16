@@ -302,7 +302,7 @@ document.getElementById("darkModeToggle").addEventListener("click",()=>{localSto
 applyTheme();
 function renderAdminStats(){const box=document.getElementById("adminStats");if(!box)return;box.replaceChildren();if(!isLibraryAdmin)return;const stats=[["کل کتابیں",publicLibraryItems.filter(x=>x.item_type==="book").length],["کل بیانات",publicLibraryItems.filter(x=>x.item_type==="speech").length],["تحریری نعتیں",writtenNaats.length],["کتب کے فولڈرز",managedBookFolders.length],["بیانات کے مواقع",managedOpportunities.length]];stats.forEach(([label,count])=>{const card=document.createElement("div");card.className="item";card.textContent=label+" : "+count;box.append(card);});}
 function renderDownloadStatus(){const box=document.getElementById("downloadStatusList");if(!box)return;box.replaceChildren();const items=getOfflineItems();if(!items.length){box.textContent="ابھی کوئی PDF محفوظ نہیں۔";return;}items.forEach(item=>{const p=document.createElement("p");p.className="status-chip";p.textContent=item.title+" — آف لائن محفوظ";box.append(p);});}
-async function renderSavedLibrary(){
+function makeLibraryRow(item){
  const url=supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl;
  const row=document.createElement("article");row.className="item";
  const title=document.createElement("div");title.className="item-title";title.textContent=item.title+(item.islamic_month?" · "+item.islamic_month:"");
@@ -326,8 +326,7 @@ async function renderSavedLibrary(){
      save.textContent="محفوظ ہوگئی ✓";renderSavedLibrary();renderDownloadStatus();renderOfflineStatus(actions,item);
    }catch(err){save.disabled=false;save.textContent="دوبارہ کوشش کریں";alert("آف لائن محفوظ نہیں ہو سکی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔");}
  });
- const share=document.createElement("button");share.type="button";share.className="action-button";share.textContent="شیئر کریں";share.addEventListener("click",()=>shareLibraryItem(item));
- actions.append(open,download,save,share);renderOfflineStatus(actions,item);
+ const share=document.createElement("button");share.type="button";share.className="action-button";share.textContent="شیئر کریں";share.addEventListener("click",()=>shareLibraryItem(item));actions.append(open,download,save,share);renderOfflineStatus(actions,item);
  if(isLibraryAdmin){
   if(item.item_type==="book"){
    const rename=document.createElement("button");rename.type="button";rename.className="action-button";rename.textContent="نام تبدیل کریں";
