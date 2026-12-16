@@ -498,7 +498,6 @@ document.getElementById("toggleReaderFavorite").addEventListener("click",()=>{if
 function makeNaatCard(naat){
  const row=document.createElement("article");row.className="item";
  const title=document.createElement("div");title.className="naat-card-title";title.textContent=naat.title;
- const preview=document.createElement("div");preview.className="naat-content";preview.textContent=naat.content.length>180?naat.content.slice(0,180)+"۔۔۔":naat.content;
  const actions=document.createElement("div");actions.className="item-actions";
  const read=document.createElement("button");read.type="button";read.className="action-button primary";read.textContent="نعت پڑھیں";read.addEventListener("click",()=>openNaat(naat));actions.append(read);
  const favorite=document.createElement("button");favorite.type="button";favorite.className="action-button";favorite.textContent=favoriteNaatIds.has(naat.id)?"پسندیدہ سے ہٹائیں ★":"پسندیدہ میں شامل ★";favorite.setAttribute("aria-pressed",String(favoriteNaatIds.has(naat.id)));favorite.addEventListener("click",()=>toggleNaatFavorite(naat.id));actions.append(favorite);
@@ -531,7 +530,7 @@ function makeNaatCard(naat){
    });
   const del=document.createElement("button");del.type="button";del.className="action-button";del.textContent="حذف کریں";del.addEventListener("click",async()=>{if(!confirm("کیا یہ نعت مستقل حذف کرنا چاہتے ہیں؟"))return;const {error}=await supabaseClient.from("library_written_naats").delete().eq("id",naat.id);if(error){alert("نعت حذف نہیں ہوئی: "+error.message);return;}if(activeNaat&&activeNaat.id===naat.id){document.getElementById("naatReader").hidden=true;activeNaat=null;}await loadWrittenNaats();});actions.append(edit,del);
  }
- row.append(title,preview,actions);return row;
+ row.append(title,actions);return row;
 }
 function getVisibleNaats(){
  const q=normalizeSearchText(document.getElementById("naatSearch")?.value||"");
