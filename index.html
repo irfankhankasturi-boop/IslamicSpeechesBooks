@@ -480,7 +480,7 @@ document.getElementById("addOpportunity").addEventListener("click",async()=>{con
 async function loadWrittenNaats(){
  const list=document.getElementById("naatList");
  if(!supabaseClient){writtenNaats=[];renderWrittenNaats();return;}
- const {data,error}=await supabaseClient.from("library_written_naats").select("id,title,content,created_at,updated_at").order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("library_written_naats").select("id,title,content,created_at,updated_at,sort_order").order("sort_order",{ascending:true}).order("created_at",{ascending:false});
  if(error){writtenNaats=[];if(list)list.textContent="نعتیں لوڈ نہیں ہو سکیں: "+error.message;return;}
  writtenNaats=data||[];renderWrittenNaats();
 }
@@ -528,9 +528,29 @@ function makeNaatCard(naat){
     if(adminSection)adminSection.scrollIntoView({behavior:"smooth",block:"start"});
     setTimeout(()=>{titleInput.focus();titleInput.scrollIntoView({behavior:"smooth",block:"center"});},400);
    });
-  const del=document.createElement("button");del.type="button";del.className="action-button";del.textContent="حذف کریں";del.addEventListener("click",async()=>{if(!confirm("کیا یہ نعت مستقل حذف کرنا چاہتے ہیں؟"))return;const {error}=await supabaseClient.from("library_written_naats").delete().eq("id",naat.id);if(error){alert("نعت حذف نہیں ہوئی: "+error.message);return;}if(activeNaat&&activeNaat.id===naat.id){document.getElementById("naatReader").hidden=true;activeNaat=null;}await loadWrittenNaats();});actions.append(edit,del);
+  const up=document.createElement("button");up.type="button";up.className="action-button";up.textContent="اوپر کریں ⬆️";up.disabled=writtenNaats.findIndex(n=>n.id===naat.id)<=0;up.addEventListener("click",()=>moveNaatOrder(naat.id,-1));
+  const down=document.createElement("button");down.type="button";down.className="action-button";down.textContent="نیچے کریں ⬇️";down.disabled=writtenNaats.findIndex(n=>n.id===naat.id)>=writtenNaats.length-1;down.addEventListener("click",()=>moveNaatOrder(naat.id,1));
+  const del=document.createElement("button");del.type="button";del.className="action-button";del.textContent="حذف کریں";del.addEventListener("click",async()=>{if(!confirm("کیا یہ نعت مستقل حذف کرنا چاہتے ہیں؟"))return;const {error}=await supabaseClient.from("library_written_naats").delete().eq("id",naat.id);if(error){alert("نعت حذف نہیں ہوئی: "+error.message);return;}if(activeNaat&&activeNaat.id===naat.id){document.getElementById("naatReader").hidden=true;activeNaat=null;}await loadWrittenNaats();});actions.append(up,down,edit,del);
  }
  row.append(title,actions);return row;
+}
+async function moveNaatOrder(naatId,direction){
+ if(!isLibraryAdmin)return;
+ const index=writtenNaats.findIndex(n=>n.id===naatId),targetIndex=index+direction;
+ if(index<0||targetIndex<0||targetIndex>=writtenNaats.length)return;
+ const current=writtenNaats[index],target=writtenNaats[targetIndex];
+ const currentOrder=Number(current.sort_order),targetOrder=Number(target.sort_order);
+ const msg=document.getElementById("naatAdminMessage");
+ const first=await supabaseClient.from("library_written_naats").update({sort_order:targetOrder}).eq("id",current.id);
+ if(first.error){if(msg)msg.textContent="ترتیب تبدیل نہیں ہوئی: "+first.error.message;return;}
+ const second=await supabaseClient.from("library_written_naats").update({sort_order:currentOrder}).eq("id",target.id);
+ if(second.error){
+  await supabaseClient.from("library_written_naats").update({sort_order:currentOrder}).eq("id",current.id);
+  if(msg)msg.textContent="ترتیب مکمل محفوظ نہیں ہوئی: "+second.error.message;
+  await loadWrittenNaats();return;
+ }
+ if(msg)msg.textContent="نعتوں کی ترتیب محفوظ ہو گئی۔";
+ await loadWrittenNaats();
 }
 function getVisibleNaats(){
  const q=normalizeSearchText(document.getElementById("naatSearch")?.value||"");
