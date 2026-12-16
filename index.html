@@ -102,7 +102,7 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
 <section id="months" class="panel"><h2>اسلامی مہینوں کے بیانات</h2><p>کسی مہینے کا انتخاب کریں:</p><div class="grid" id="monthList"></div><div class="items" id="monthSpeeches" style="margin-top:14px"></div></section>
 <section id="opportunities" class="panel"><h2>مواقع کے بیانات</h2><p>کسی موقع کا انتخاب کریں:</p><div class="grid" id="opportunityList"></div><div class="items" id="opportunitySpeeches" style="margin-top:14px"></div></section>
 <section id="naats" class="panel"><h2>تحریری نعتیں</h2><div class="item-actions" style="margin-bottom:12px"><button type="button" class="action-button primary" id="showAllNaats">تمام نعتیں</button><button type="button" class="action-button" id="showFavoriteNaats">پسندیدہ نعتیں ★</button></div><div class="search"><span>⌕</span><input id="naatSearch" type="search" placeholder="نعت کا عنوان یا اشعار تلاش کریں۔۔۔"></div><div class="items" id="naatList"><p class="empty-state">نعتیں لوڈ ہو رہی ہیں۔۔۔</p></div><div id="naatReader" class="naat-reader" hidden><h3 id="naatReaderTitle" class="naat-card-title"></h3><div id="naatReaderContent" class="naat-content"></div><div class="item-actions" style="margin-top:14px"><button type="button" class="action-button" id="previousNaat">پچھلی نعت</button><button type="button" class="action-button" id="nextNaat">اگلی نعت</button><button type="button" class="action-button" id="toggleReaderFavorite">پسندیدہ میں شامل ★</button></div><div class="item-actions" style="margin-top:10px"><button type="button" class="action-button primary" id="copyNaat">متن کاپی کریں</button><button type="button" class="action-button" id="shareNaat">شیئر کریں</button></div><p id="naatReaderMessage" role="status"></p></div></section>
-<section id="library" class="panel"><h2>میری لائبریری</h2><p>آف لائن محفوظ PDFs اور آپ کی پسندیدہ کتابیں ایک ہی جگہ۔</p><div class="item-actions" style="margin:12px 0"><button type="button" class="action-button primary" id="showOfflineBooks">آف لائن محفوظ</button><button type="button" class="action-button" id="showFavoriteBooks">پسندیدہ کتابیں ★</button></div><input id="savedLibrarySearch" type="search" placeholder="کتاب یا بیان کا نام تلاش کریں..." aria-label="میری لائبریری میں تلاش کریں"><div class="items" id="savedList"></div></section>
+<section id="library" class="panel"><h2>میری لائبریری</h2><p>آف لائن محفوظ PDFs اور آپ کی پسندیدہ کتابیں ایک ہی جگہ۔</p><div class="item-actions" style="margin:12px 0"><button type="button" class="action-button primary" id="showOfflineBooks">آف لائن محفوظ</button><button type="button" class="action-button" id="showFavoriteBooks">پسندیدہ کتابیں ★</button></div><input id="savedLibrarySearch" type="search" placeholder="کتاب یا بیان کا نام تلاش کریں..." aria-label="میری لائبریری میں تلاش کریں"><div class="item-actions" style="margin:12px 0"><button type="button" class="action-button primary" id="exportPersonalLibrary">پسندیدہ فہرست کا بیک اَپ بنائیں</button><button type="button" class="action-button" id="importPersonalLibrary">بیک اَپ بحال کریں</button><input type="file" id="personalLibraryBackupFile" accept=".json,application/json" hidden></div><p id="personalLibraryBackupStatus" role="status" aria-live="polite"></p><div class="items" id="savedList"></div></section>
 <section id="pdfPageFavorites" class="panel"><h2>پسندیدہ صفحات ★</h2><p>آپ کی تمام کتابوں کے محفوظ صفحات یہاں ایک جگہ دکھائی دیں گے۔</p><div class="items" id="allPdfPageFavoritesList"></div></section>
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p><div class="items" id="downloadStatusList"></div></section>
 <section id="recent" class="panel"><h2>حال ہی میں دیکھی گئی چیزیں</h2><p>آپ کی حالیہ مطالعہ کردہ کتابیں اور بیانات اس ڈیوائس پر محفوظ رہیں گے۔</p><div class="items" id="recentList"></div></section>
@@ -320,6 +320,40 @@ let savedLibraryView="offline";
 function getFavoriteBookIds(){try{return JSON.parse(localStorage.getItem(favoriteBooksStorageKey)||"[]").map(String);}catch(e){return [];}}
 function isFavoriteBook(item){return item&&item.item_type==="book"&&getFavoriteBookIds().includes(String(item.id));}
 function toggleFavoriteBook(item){let ids=getFavoriteBookIds();const id=String(item.id);if(ids.includes(id))ids=ids.filter(x=>x!==id);else ids.push(id);try{localStorage.setItem(favoriteBooksStorageKey,JSON.stringify(ids));}catch(e){}renderSavedLibrary();return ids.includes(id);}
+function makePersonalLibraryBackup(){
+ return {format:"irfan-islamic-library-personal-favorites",version:1,created_at:new Date().toISOString(),favorite_book_ids:getFavoriteBookIds(),favorite_pdf_pages:pdfPageFavorites||{}};
+}
+function exportPersonalLibraryBackup(){
+ const status=document.getElementById("personalLibraryBackupStatus");
+ try{
+  const data=JSON.stringify(makePersonalLibraryBackup(),null,2);
+  const blob=new Blob([data],{type:"application/json"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");
+  a.href=url;a.download="My-Library-Favorites-Backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  if(status)status.textContent="پسندیدہ کتابوں اور صفحات کا بیک اَپ ڈاؤن لوڈ ہو گیا۔";
+ }catch(e){if(status)status.textContent="بیک اَپ نہیں بن سکا: "+e.message;}
+}
+async function restorePersonalLibraryBackup(file){
+ const status=document.getElementById("personalLibraryBackupStatus");
+ if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.format!=="irfan-islamic-library-personal-favorites"||data.version!==1)throw new Error("یہ میری لائبریری کا درست بیک اَپ نہیں ہے۔");
+  if(!Array.isArray(data.favorite_book_ids)||!data.favorite_pdf_pages||typeof data.favorite_pdf_pages!=="object"||Array.isArray(data.favorite_pdf_pages))throw new Error("بیک اَپ کا ڈیٹا درست نہیں۔");
+  const mergedBooks=[...new Set([...getFavoriteBookIds(),...data.favorite_book_ids.map(String)])];
+  const mergedPages={...(pdfPageFavorites||{})};
+  Object.entries(data.favorite_pdf_pages).forEach(([id,pages])=>{
+   if(!Array.isArray(pages))return;
+   mergedPages[id]=[...new Set([...(Array.isArray(mergedPages[id])?mergedPages[id]:[]),...pages.map(Number).filter(n=>Number.isInteger(n)&&n>0)])];
+  });
+  localStorage.setItem(favoriteBooksStorageKey,JSON.stringify(mergedBooks));
+  localStorage.setItem(pdfPageFavoritesStorageKey,JSON.stringify(mergedPages));
+  pdfPageFavorites=mergedPages;renderSavedLibrary();renderAllPdfPageFavorites();
+  if(status)status.textContent="بیک اَپ بحال ہو گیا۔ پسندیدہ کتابوں اور صفحات کی فہرست موجودہ فہرست کے ساتھ شامل کر دی گئی ہے۔";
+ }catch(e){if(status)status.textContent="بیک اَپ بحال نہیں ہوا: "+e.message;}
+}
+
 function getRecentItems(){try{return JSON.parse(localStorage.getItem(recentStorageKey)||"[]");}catch(e){return [];}}
 function saveRecentItem(item){const list=getRecentItems().filter(x=>x.id!==item.id);list.unshift({id:item.id,title:item.title,item_type:item.item_type,storage_path:item.storage_path,url:supabaseClient.storage.from("library-pdfs").getPublicUrl(item.storage_path).data.publicUrl,seen_at:new Date().toISOString()});localStorage.setItem(recentStorageKey,JSON.stringify(list.slice(0,20)));let counts={};try{counts=JSON.parse(localStorage.getItem(popularityStorageKey)||"{}");}catch(e){counts={};}counts[item.id]=(Number(counts[item.id])||0)+1;try{localStorage.setItem(popularityStorageKey,JSON.stringify(counts));}catch(e){}renderRecentItems();renderHomeDashboard();}
 function renderRecentItems(){const list=document.getElementById("recentList");if(!list)return;list.replaceChildren();const items=getRecentItems();if(!items.length){list.innerHTML='<p class="empty-state">ابھی کوئی کتاب یا بیان نہیں کھولا گیا۔</p>';return;}items.forEach(x=>{const row=document.createElement("article");row.className="item";const title=document.createElement("div");title.className="item-title";title.textContent=x.title;const open=document.createElement("button");open.className="action-button primary";open.textContent="دوبارہ پڑھیں";open.addEventListener("click",()=>openPdfItem(x));row.append(title,open);list.append(row);});}
@@ -612,6 +646,9 @@ async function renderSavedLibrary(){
 }
 document.getElementById("showOfflineBooks")?.addEventListener("click",()=>{savedLibraryView="offline";renderSavedLibrary();});
 document.getElementById("showFavoriteBooks")?.addEventListener("click",()=>{savedLibraryView="favorites";renderSavedLibrary();});
+document.getElementById("exportPersonalLibrary")?.addEventListener("click",exportPersonalLibraryBackup);
+document.getElementById("importPersonalLibrary")?.addEventListener("click",()=>document.getElementById("personalLibraryBackupFile")?.click());
+document.getElementById("personalLibraryBackupFile")?.addEventListener("change",async event=>{await restorePersonalLibraryBackup(event.target.files?.[0]);event.target.value="";});
 document.getElementById("savedLibrarySearch")?.addEventListener("input",()=>renderSavedLibrary());
 function checkNewContentNotifications(){const ids=[...publicLibraryItems.map(x=>x.id),...writtenNaats.map(x=>"naat:"+x.id)];let previous=[];try{previous=JSON.parse(localStorage.getItem(seenContentStorageKey)||"null");}catch(e){}const current=new Set(ids);const added=previous===null?[]:ids.filter(id=>!previous.includes(id));const newItems=[...publicLibraryItems.filter(x=>added.includes(x.id)),...writtenNaats.filter(x=>added.includes("naat:"+x.id)).map(x=>({id:x.id,title:x.title,item_type:"naat"}))];const list=document.getElementById("newContentList");if(list){list.replaceChildren();if(!newItems.length){list.textContent="فی الحال کوئی نیا مواد نہیں۔";}else newItems.forEach(x=>{const p=document.createElement("p");p.className="status-chip";p.textContent=(x.item_type==="book"?"نئی کتاب: ":x.item_type==="naat"?"نئی نعت: ":"نیا بیان: ")+x.title;list.append(p);});}if(added.length&&"Notification"in window&&Notification.permission==="granted"){new Notification("اسلامی لائبریری میں نیا مواد",{body:newItems.slice(0,3).map(x=>x.title).join("، ")||"نیا مواد شامل کیا گیا ہے۔"});}localStorage.setItem(seenContentStorageKey,JSON.stringify(ids));}
 document.getElementById("enableNotifications").addEventListener("click",async()=>{const status=document.getElementById("notificationStatus");if(!("Notification"in window)){status.textContent="یہ براؤزر نوٹیفکیشن کی سہولت فراہم نہیں کرتا۔";return;}const permission=await Notification.requestPermission();status.textContent=permission==="granted"?"اطلاع فعال ہو گئی۔ نئی اپڈیٹس ایپ کھولنے پر چیک ہوں گی۔": "اجازت نہیں ملی؛ براؤزر کی Site Settings میں Notifications فعال کریں۔";});
