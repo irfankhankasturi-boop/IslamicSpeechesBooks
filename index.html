@@ -556,6 +556,7 @@ async function loadPublicLibrary() {
   if (error) { libraryLoadError=error.message || "ڈیٹا لوڈ کرنے میں مسئلہ ہے۔"; if (backendStatus) backendStatus.textContent = "ڈیٹا لوڈ نہیں ہوا: "+libraryLoadError; renderSearchResults(); return; }
   libraryLoadError="";
   publicLibraryItems=data||[];
+  renderMonthButtons();
   await loadManagedBookFolders();
   await loadManagedOpportunities();
   await loadWrittenNaats();
@@ -568,7 +569,6 @@ async function loadPublicLibrary() {
   if (!speechList.children.length) speechList.textContent="ابھی کوئی بیان اپلوڈ نہیں ہوا۔";
   if (!bookList.children.length) bookList.textContent="ابھی کوئی کتاب اپلوڈ نہیں ہوئی۔";
   renderSavedLibrary();renderRecentItems();renderDownloadStatus();renderAdminStats();checkNewContentNotifications();
-  renderMonthButtons();
   renderOpportunityButtons();
 }
 async function loadManagedBookFolders(){
@@ -782,8 +782,14 @@ document.getElementById("cancelNaatEdit").addEventListener("click",()=>{editingN
 document.getElementById("copyNaat").addEventListener("click",async()=>{if(!activeNaat)return;const msg=document.getElementById("naatReaderMessage");try{await navigator.clipboard.writeText(activeNaat.title+"\n\n"+activeNaat.content);msg.textContent="نعت کا متن کاپی ہو گیا۔";}catch(e){msg.textContent="کاپی کی سہولت دستیاب نہیں؛ متن کو منتخب کر کے کاپی کریں۔";}});
 document.getElementById("shareNaat").addEventListener("click",async()=>{if(!activeNaat)return;const msg=document.getElementById("naatReaderMessage"),shareData={title:activeNaat.title,text:activeNaat.title+"\n\n"+activeNaat.content};if(navigator.share){try{await navigator.share(shareData);msg.textContent="شیئرنگ مکمل ہوئی۔";}catch(e){if(e.name!=="AbortError")msg.textContent="شیئر نہیں ہو سکا۔";}}else{try{await navigator.clipboard.writeText(shareData.text);msg.textContent="شیئر سہولت دستیاب نہیں؛ متن کاپی کر دیا گیا ہے۔";}catch(e){msg.textContent="اس ڈیوائس پر شیئرنگ دستیاب نہیں۔";}}});
 function renderMonthButtons(){
- const list=document.getElementById("monthList");list.replaceChildren();
- months.forEach((month,i)=>{const button=document.createElement("button");button.type="button";button.className="tile";button.innerHTML="<strong>"+month+"</strong><small>"+(i+1)+"/12</small>";button.addEventListener("click",()=>showMonthSpeeches(month));list.append(button);});
+ const list=document.getElementById("monthList");if(!list)return;list.replaceChildren();
+ monthNames.forEach((month,i)=>{
+  const count=publicLibraryItems.filter(x=>x.item_type==="speech"&&normalizeSearchText(x.islamic_month)===normalizeSearchText(month)).length;
+  const button=document.createElement("button");button.type="button";button.className="tile";
+  const strong=document.createElement("strong");strong.textContent=month;
+  const small=document.createElement("small");small.textContent=count+" بیانات";
+  button.append(strong,small);button.addEventListener("click",()=>showMonthSpeeches(month));list.append(button);
+ });
 }
 const months=['محرم الحرام','صفر المظفر','ربیع الاول','ربیع الآخر','جمادی الاولیٰ','جمادی الآخرۃ','رجب المرجب','شعبان المعظم','رمضان المبارک','شوال المکرم','ذوالقعدۃ الحرام','ذوالحجۃ الحرام'];
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.panel).classList.add('active');document.getElementById(b.dataset.panel).scrollIntoView({behavior:'smooth',block:'nearest'});}));
