@@ -531,7 +531,9 @@ async function renderPdfViewerPage(){
  if(activePdf!==pdfAtStart)return;
  const viewport=page.getViewport({scale:activePdfScale});
  const canvas=document.getElementById("pdfCanvas"),ctx=canvas.getContext("2d");
- const outputScale=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+ const deviceRatio=Math.max(2,Math.min(4,(window.devicePixelRatio||1)*1.35));
+  const maxCanvasPixels=12000000;
+  const outputScale=Math.min(deviceRatio,Math.sqrt(maxCanvasPixels/(viewport.width*viewport.height)));
  canvas.width=Math.ceil(viewport.width*outputScale);
  canvas.height=Math.ceil(viewport.height*outputScale);
  canvas.style.width=Math.ceil(viewport.width)+"px";
