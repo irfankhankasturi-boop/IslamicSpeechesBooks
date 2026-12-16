@@ -165,14 +165,22 @@ document.getElementById("restoreBackup").addEventListener("click",async()=>{
   if(!manifestFile)throw new Error("یہ درست لائبریری بیک اَپ نہیں ہے۔");
   const backup=JSON.parse(await manifestFile.async("string"));
   if(backup.format!=="irfan-islamic-library-backup"||!Array.isArray(backup.items))throw new Error("بیک اَپ فائل کا فارمیٹ درست نہیں۔");
+  const restoredItems=[],failedFiles=[];
   for(let i=0;i<backup.items.length;i++){
-   const item=backup.items[i],entry=zip.file("pdfs/"+item.storage_path);
-   if(!item.id||!item.storage_path||!entry)throw new Error("بیک اَپ میں ایک PDF یا ریکارڈ موجود نہیں: "+(item.title||"نامعلوم"));
+   const item=backup.items[i];
    msg.textContent="PDF بحال ہو رہی ہے۔۔۔ "+(i+1)+"/"+backup.items.length;
-   const zippedBlob=await entry.async("blob");
-   const pdfBlob=new Blob([zippedBlob],{type:"application/pdf"});
-   const {error}=await supabaseClient.storage.from("library-pdfs").upload(item.storage_path,pdfBlob,{contentType:"application/pdf",upsert:true});
-   if(error)throw new Error("PDF بحال نہیں ہوئی ("+item.title+"): "+error.message);
+   try{
+    if(!item.id||!item.storage_path)throw new Error("ریکارڈ کی شناخت یا فائل کا راستہ موجود نہیں۔");
+    const entry=zip.file("pdfs/"+item.storage_path);
+    if(!entry)throw new Error("PDF بیک اَپ ZIP میں موجود نہیں۔");
+    const zippedBlob=await entry.async("blob");
+    const pdfBlob=new Blob([zippedBlob],{type:"application/pdf"});
+    const {error}=await supabaseClient.storage.from("library-pdfs").upload(item.storage_path,pdfBlob,{contentType:"application/pdf",upsert:true});
+    if(error)throw error;
+    restoredItems.push(item);
+   }catch(fileError){
+    failedFiles.push({title:item.title||"نامعلوم فائل",reason:fileError.message||String(fileError)});
+   }
   }
   if(backup.book_folders?.length){
    const {error}=await supabaseClient.from("library_book_folders").upsert(backup.book_folders,{onConflict:"name",ignoreDuplicates:true});
@@ -182,13 +190,18 @@ document.getElementById("restoreBackup").addEventListener("click",async()=>{
    const {error}=await supabaseClient.from("library_speech_opportunities").upsert(backup.speech_opportunities,{onConflict:"name",ignoreDuplicates:true});
    if(error)throw error;
   }
-  for(let i=0;i<backup.items.length;i+=100){
-   const batch=backup.items.slice(i,i+100);
+  for(let i=0;i<restoredItems.length;i+=100){
+   const batch=restoredItems.slice(i,i+100);
    const {error}=await supabaseClient.from("library_items").upsert(batch,{onConflict:"id"});
    if(error)throw error;
   }
-  msg.textContent="بیک اَپ کامیابی سے بحال ہو گیا۔";
   await loadPublicLibrary();
+  if(failedFiles.length){
+   const details=failedFiles.slice(0,5).map(x=>x.title+": "+x.reason).join(" | ");
+   msg.textContent="بحالی مکمل ہوئی، مگر "+failedFiles.length+" از "+backup.items.length+" PDF بحال نہیں ہوئیں۔ کامیاب PDFs: "+restoredItems.length+"۔ ناکام فائلیں: "+details+(failedFiles.length>5?" | مزید ناکام فائلیں بھی ہیں۔":"");
+  }else{
+   msg.textContent="بیک اَپ کامیابی سے بحال ہو گیا۔ تمام "+restoredItems.length+" PDFs بحال ہو گئیں۔";
+  }
  }catch(e){msg.textContent="بیک اَپ بحال نہیں ہوا: "+(e.message||e);}
  finally{button.disabled=false;}
 });
