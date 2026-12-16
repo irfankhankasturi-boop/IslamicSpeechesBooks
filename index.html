@@ -53,7 +53,7 @@ footer{text-align:center;color:#8b774c;padding:20px;font-size:15px}
 <section id="books" class="panel"><h2>اسلامی کتب</h2><div id="bookFolderTabs" class="folder-tabs" aria-label="کتب کے موضوعاتی فولڈرز"></div><div class="items" id="booksList"><p>کتب لوڈ ہو رہی ہیں۔۔۔</p></div></section>
 <section id="months" class="panel"><h2>اسلامی مہینوں کے بیانات</h2><p>کسی مہینے کا انتخاب کریں:</p><div class="grid" id="monthList"></div><div class="items" id="monthSpeeches" style="margin-top:14px"></div></section>
 <section id="opportunities" class="panel"><h2>مواقع کے بیانات</h2><p>کسی موقع کا انتخاب کریں:</p><div class="grid" id="opportunityList"></div><div class="items" id="opportunitySpeeches" style="margin-top:14px"></div></section>
-<section id="naats" class="panel"><h2>تحریری نعتیں</h2><div class="search"><span>⌕</span><input id="naatSearch" type="search" placeholder="نعت کا عنوان یا اشعار تلاش کریں۔۔۔"></div><div class="items" id="naatList"><p class="empty-state">نعتیں لوڈ ہو رہی ہیں۔۔۔</p></div><div id="naatReader" class="naat-reader" hidden><h3 id="naatReaderTitle" class="naat-card-title"></h3><div id="naatReaderContent" class="naat-content"></div><div class="item-actions" style="margin-top:14px"><button type="button" class="action-button" id="previousNaat">پچھلی نعت</button><button type="button" class="action-button" id="nextNaat">اگلی نعت</button></div><div class="item-actions" style="margin-top:10px"><button type="button" class="action-button primary" id="copyNaat">متن کاپی کریں</button><button type="button" class="action-button" id="shareNaat">شیئر کریں</button></div><p id="naatReaderMessage" role="status"></p></div></section>
+<section id="naats" class="panel"><h2>تحریری نعتیں</h2><div class="item-actions" style="margin-bottom:12px"><button type="button" class="action-button primary" id="showAllNaats">تمام نعتیں</button><button type="button" class="action-button" id="showFavoriteNaats">پسندیدہ نعتیں ★</button></div><div class="search"><span>⌕</span><input id="naatSearch" type="search" placeholder="نعت کا عنوان یا اشعار تلاش کریں۔۔۔"></div><div class="items" id="naatList"><p class="empty-state">نعتیں لوڈ ہو رہی ہیں۔۔۔</p></div><div id="naatReader" class="naat-reader" hidden><h3 id="naatReaderTitle" class="naat-card-title"></h3><div id="naatReaderContent" class="naat-content"></div><div class="item-actions" style="margin-top:14px"><button type="button" class="action-button" id="previousNaat">پچھلی نعت</button><button type="button" class="action-button" id="nextNaat">اگلی نعت</button><button type="button" class="action-button" id="toggleReaderFavorite">پسندیدہ میں شامل ★</button></div><div class="item-actions" style="margin-top:10px"><button type="button" class="action-button primary" id="copyNaat">متن کاپی کریں</button><button type="button" class="action-button" id="shareNaat">شیئر کریں</button></div><p id="naatReaderMessage" role="status"></p></div></section>
 <section id="library" class="panel"><h2>میری لائبریری</h2><p>یہاں وہ PDFs ہوں گی جنہیں آپ نے آف لائن مطالعے کے لیے محفوظ کیا ہے۔</p><div class="items" id="savedList"></div></section>
 <section id="downloads" class="panel"><h2>ڈاؤن لوڈز</h2><p>ڈاؤن لوڈ شدہ PDF فائلیں آف لائن مطالعے کے لیے یہاں ہوں گی۔</p></section>
 <section id="admin" class="panel"><h2>ایڈمن پینل</h2><p id="backendStatus">Supabase کنکشن چیک کیا جا رہا ہے۔۔۔</p>
@@ -102,6 +102,10 @@ const defaultBookFolders=[];
 let managedBookFolders=[];
 let managedOpportunities=[];
 let writtenNaats=[];
+const favoriteNaatStorageKey="irfanIslamicLibraryFavoriteNaatsV1";
+let favoriteNaatIds=new Set();
+let showOnlyFavoriteNaats=false;
+try{favoriteNaatIds=new Set(JSON.parse(localStorage.getItem(favoriteNaatStorageKey)||"[]"));}catch(e){favoriteNaatIds=new Set();}
 let editingNaatId=null;
 let activeNaat=null;
 let activeBookFolder="تمام کتابیں";
@@ -481,7 +485,7 @@ async function loadWrittenNaats(){
  writtenNaats=data||[];renderWrittenNaats();
 }
 function openNaat(naat){
- activeNaat=naat;document.getElementById("naatReaderTitle").textContent=naat.title;document.getElementById("naatReaderContent").textContent=naat.content;document.getElementById("naatReader").hidden=false;document.getElementById("naatReaderMessage").textContent="";updateNaatNavigation();document.getElementById("naatReader").scrollIntoView({behavior:"smooth",block:"start"});
+ activeNaat=naat;document.getElementById("naatReaderTitle").textContent=naat.title;document.getElementById("naatReaderContent").textContent=naat.content;document.getElementById("naatReader").hidden=false;document.getElementById("naatReaderMessage").textContent="";updateNaatNavigation();updateReaderFavoriteButton();document.getElementById("naatReader").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function moveNaat(direction){
  const visible=getVisibleNaats(),index=activeNaat?visible.findIndex(n=>n.id===activeNaat.id):-1;
@@ -490,12 +494,14 @@ function moveNaat(direction){
 }
 document.getElementById("previousNaat").addEventListener("click",()=>moveNaat(-1));
 document.getElementById("nextNaat").addEventListener("click",()=>moveNaat(1));
+document.getElementById("toggleReaderFavorite").addEventListener("click",()=>{if(activeNaat)toggleNaatFavorite(activeNaat.id);});
 function makeNaatCard(naat){
  const row=document.createElement("article");row.className="item";
  const title=document.createElement("div");title.className="naat-card-title";title.textContent=naat.title;
  const preview=document.createElement("div");preview.className="naat-content";preview.textContent=naat.content.length>180?naat.content.slice(0,180)+"۔۔۔":naat.content;
  const actions=document.createElement("div");actions.className="item-actions";
  const read=document.createElement("button");read.type="button";read.className="action-button primary";read.textContent="نعت پڑھیں";read.addEventListener("click",()=>openNaat(naat));actions.append(read);
+ const favorite=document.createElement("button");favorite.type="button";favorite.className="action-button";favorite.textContent=favoriteNaatIds.has(naat.id)?"پسندیدہ سے ہٹائیں ★":"پسندیدہ میں شامل ★";favorite.setAttribute("aria-pressed",String(favoriteNaatIds.has(naat.id)));favorite.addEventListener("click",()=>toggleNaatFavorite(naat.id));actions.append(favorite);
  if(isLibraryAdmin){
   const edit=document.createElement("button");
    edit.type="button";
@@ -529,8 +535,31 @@ function makeNaatCard(naat){
 }
 function getVisibleNaats(){
  const q=normalizeSearchText(document.getElementById("naatSearch")?.value||"");
- return writtenNaats.filter(n=>{const s=normalizeSearchText(n.title+" "+n.content);return !q||s.includes(q)||q.split(" ").filter(Boolean).every(t=>s.includes(t));});
+ return writtenNaats.filter(n=>{
+  const s=normalizeSearchText(n.title+" "+n.content);
+  const matchesSearch=!q||s.includes(q)||q.split(" ").filter(Boolean).every(t=>s.includes(t));
+  return matchesSearch&&(!showOnlyFavoriteNaats||favoriteNaatIds.has(n.id));
+ });
 }
+function saveFavoriteNaatIds(){
+ try{localStorage.setItem(favoriteNaatStorageKey,JSON.stringify([...favoriteNaatIds]));}
+ catch(e){alert("پسندیدہ فہرست اس ڈیوائس میں محفوظ نہیں ہو سکی۔ براؤزر کی اسٹوریج کی اجازت چیک کریں۔");}
+}
+function toggleNaatFavorite(id){
+ if(favoriteNaatIds.has(id))favoriteNaatIds.delete(id);else favoriteNaatIds.add(id);
+ saveFavoriteNaatIds();renderWrittenNaats();updateReaderFavoriteButton();
+}
+function updateReaderFavoriteButton(){
+ const button=document.getElementById("toggleReaderFavorite");if(!button)return;
+ const saved=Boolean(activeNaat&&favoriteNaatIds.has(activeNaat.id));
+ button.textContent=saved?"پسندیدہ سے ہٹائیں ★":"پسندیدہ میں شامل ★";button.setAttribute("aria-pressed",String(saved));
+}
+document.getElementById("showAllNaats").addEventListener("click",()=>{
+ showOnlyFavoriteNaats=false;document.getElementById("showAllNaats").classList.add("primary");document.getElementById("showFavoriteNaats").classList.remove("primary");renderWrittenNaats();
+});
+document.getElementById("showFavoriteNaats").addEventListener("click",()=>{
+ showOnlyFavoriteNaats=true;document.getElementById("showFavoriteNaats").classList.add("primary");document.getElementById("showAllNaats").classList.remove("primary");renderWrittenNaats();
+});
 function updateNaatNavigation(){
  const visible=getVisibleNaats(),index=activeNaat?visible.findIndex(n=>n.id===activeNaat.id):-1;
  const previous=document.getElementById("previousNaat"),next=document.getElementById("nextNaat");
