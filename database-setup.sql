@@ -78,9 +78,9 @@ on public.library_items for delete to authenticated
 using (public.is_library_admin());
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('library-pdfs', 'library-pdfs', true, 52428800, array['application/pdf'])
+values ('library-pdfs', 'library-pdfs', true, 209715200, array['application/pdf'])
 on conflict (id) do update
-set public = true, file_size_limit = 52428800, allowed_mime_types = array['application/pdf'];
+set public = true, file_size_limit = 209715200, allowed_mime_types = array['application/pdf'];
 
 drop policy if exists "Public can read library PDFs" on storage.objects;
 create policy "Public can read library PDFs"
