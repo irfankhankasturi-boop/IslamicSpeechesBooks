@@ -214,8 +214,12 @@ async function loadUserReports(){
   const actions=document.createElement("div");actions.className="item-actions";
   if(report.status!=="resolved"){
    const done=document.createElement("button");done.type="button";done.className="action-button primary";done.textContent="حل شدہ نشان زد کریں";
-   done.addEventListener("click",async()=>{done.disabled=true;const {error:updateError}=await supabaseClient.from("library_user_reports").update({status:"resolved"}).eq("id",report.id);if(updateError){done.disabled=false;alert("حالت تبدیل نہیں ہوئی: "+updateError.message);return;}loadUserReports();});
+   done.addEventListener("click",async()=>{done.disabled=true;const {error:updateError}=await supabaseClient.from("library_user_reports").update({status:"resolved"}).eq("id",report.id);if(updateError){done.disabled=false;alert("حالت تبدیل نہیں ہوئی: "+updateError.message);return;}await loadUserReports();});
    actions.append(done);
+  }else{
+   const del=document.createElement("button");del.type="button";del.className="action-button";del.textContent="مستقل حذف کریں";
+   del.addEventListener("click",async()=>{if(!isLibraryAdmin)return;if(!confirm("کیا اس حل شدہ رپورٹ کو مستقل طور پر حذف کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہو سکے گا۔"))return;del.disabled=true;const {error:deleteError}=await supabaseClient.from("library_user_reports").delete().eq("id",report.id);if(deleteError){del.disabled=false;alert("رپورٹ حذف نہیں ہوئی: "+deleteError.message);return;}await loadUserReports();});
+   actions.append(del);
   }
   card.append(heading,details,meta,actions);list.append(card);
  });
