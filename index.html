@@ -89,7 +89,7 @@ body.dark .status-chip{background:#294b3a;color:#d7f4df}
  <div class="viewer-toolbar">
   <button type="button" id="viewerClose">بند کریں ✕</button>
   <button type="button" id="viewerPrevious">پچھلا صفحہ</button>
-  <span id="viewerPageInfo" style="color:white">1 / 1</span>
+  <span id="viewerPageInfo" style="color:white">1 / 1</span><input id="viewerPageJump" type="number" min="1" inputmode="numeric" aria-label="صفحہ نمبر" placeholder="صفحہ نمبر" style="width:76px;padding:7px;border-radius:8px;border:1px solid #d4b36a;text-align:center"><button type="button" id="viewerGoPage">صفحہ کھولیں</button>
   <button type="button" id="viewerNext">اگلا صفحہ</button>
   <button type="button" id="viewerZoomOut">−</button>
   <button type="button" id="viewerZoomIn">+</button>
@@ -312,7 +312,7 @@ async function renderPdfViewerPage(){
  catch(e){if(e&&e.name!=="RenderingCancelledException")throw e;}
  finally{if(activePdfRenderTask===task)activePdfRenderTask=null;}
  if(activePdf!==pdfAtStart)return;
- document.getElementById("viewerPageInfo").textContent=activePdfPage+" / "+activePdf.numPages;
+ document.getElementById("viewerPageInfo").textContent=activePdfPage+" / "+activePdf.numPages;const jump=document.getElementById("viewerPageJump");if(jump){jump.max=activePdf.numPages;jump.value=activePdfPage;}
  document.getElementById("viewerPrevious").disabled=activePdfPage<=1;
  document.getElementById("viewerNext").disabled=activePdfPage>=activePdf.numPages;
 }
@@ -320,6 +320,16 @@ async function openPdfItem(item){if(!window.pdfjsLib){alert("PDF ریڈر لوڈ
 document.getElementById("viewerClose").addEventListener("click",()=>{savePdfPage();document.getElementById("pdfViewer").classList.remove("active");if(activePdfRenderTask){try{activePdfRenderTask.cancel();}catch(e){}activePdfRenderTask=null;}if(activePdf){activePdf.destroy();activePdf=null;}activePdfItem=null;});
 document.getElementById("viewerPrevious").addEventListener("click",async()=>{if(activePdf&&activePdfPage>1){activePdfPage--;savePdfPage();await renderPdfViewerPage();}});
 document.getElementById("viewerNext").addEventListener("click",async()=>{if(activePdf&&activePdfPage<activePdf.numPages){activePdfPage++;savePdfPage();await renderPdfViewerPage();}});
+async function jumpToPdfPage(){
+ if(!activePdf)return;
+ const field=document.getElementById("viewerPageJump");
+ const target=Math.floor(Number(field.value));
+ if(!Number.isFinite(target)||target<1||target>activePdf.numPages){document.getElementById("viewerMessage").textContent="صفحہ نمبر 1 سے "+activePdf.numPages+" کے درمیان درج کریں۔";return;}
+ activePdfPage=target;savePdfPage();document.getElementById("viewerMessage").textContent="";await renderPdfViewerPage();
+}
+document.getElementById("viewerGoPage").addEventListener("click",jumpToPdfPage);
+document.getElementById("viewerPageJump").addEventListener("keydown",event=>{if(event.key==="Enter")jumpToPdfPage();});
+
 let pdfSwipeStart=null;
 const pdfSwipeArea=document.getElementById("pdfCanvasWrap");
 pdfSwipeArea.addEventListener("touchstart",event=>{
