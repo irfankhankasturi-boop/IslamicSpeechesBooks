@@ -1,6 +1,14 @@
 package pk.irfanrazamadani.islamiclibrary;
 
 import android.app.Activity;
+import android.content.ContentValues;
+import android.os.Build;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -23,6 +31,9 @@ public class MainActivity extends Activity {
     private static final String APP_URL = "https://irfankhankasturi-boop.github.io/IslamicSpeechesBooks/";
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+    private OutputStream backupOutput;
+    private Uri backupUri;
+    private File backupFile;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,6 +83,8 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
+
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -120,6 +133,67 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    private class BackupBridge {
+        private boolean trusted() {
+            return webView != null && webView.getUrl() != null && webView.getUrl().startsWith(APP_URL);
+        }
+        @JavascriptInterface public synchronized String beginBackup(String name) {
+            try {
+                if (!trusted()) return "غیر مجاز درخواست";
+                abortBackupInternal();
+                String safe = name == null ? "Islamic-Library-Backup.zip" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+                if (!safe.toLowerCase().endsWith(".zip")) safe += ".zip";
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safe);
+                    values.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    values.put(MediaStore.Downloads.IS_PENDING, 1);
+                    backupUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (backupUri == null) return "Downloads فولڈر میں فائل نہیں بن سکی";
+                    backupOutput = getContentResolver().openOutputStream(backupUri, "w");
+                } else {
+                    File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!dir.exists() && !dir.mkdirs()) return "Downloads فولڈر دستیاب نہیں";
+                    backupFile = new File(dir, safe);
+                    backupOutput = new FileOutputStream(backupFile);
+                }
+                return backupOutput == null ? "فائل کھول نہیں سکی" : "OK";
+            } catch (Exception e) { abortBackupInternal(); return e.getMessage(); }
+        }
+        @JavascriptInterface public synchronized String appendBackupChunk(String chunk) {
+            try {
+                if (!trusted() || backupOutput == null) return "بیک اَپ فائل کھلی نہیں";
+                backupOutput.write(Base64.decode(chunk, Base64.DEFAULT));
+                return "OK";
+            } catch (Exception e) { return e.getMessage(); }
+        }
+        @JavascriptInterface public synchronized String finishBackup() {
+            try {
+                if (!trusted() || backupOutput == null) return "بیک اَپ فائل دستیاب نہیں";
+                backupOutput.flush(); backupOutput.close(); backupOutput = null;
+                if (Build.VERSION.SDK_INT >= 29 && backupUri != null) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.IS_PENDING, 0);
+                    getContentResolver().update(backupUri, values, null, null);
+                }
+                backupUri = null; backupFile = null;
+                return "OK";
+            } catch (Exception e) { abortBackupInternal(); return e.getMessage(); }
+        }
+        @JavascriptInterface public synchronized void abortBackup() { abortBackupInternal(); }
+    }
+    private synchronized void abortBackupInternal() {
+        try { if (backupOutput != null) backupOutput.close(); } catch (Exception ignored) {}
+        backupOutput = null;
+        try {
+            if (Build.VERSION.SDK_INT >= 29 && backupUri != null) getContentResolver().delete(backupUri, null, null);
+            else if (backupFile != null) backupFile.delete();
+        } catch (Exception ignored) {}
+        backupUri = null; backupFile = null;
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -159,6 +233,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
+        abortBackupInternal();
         if (webView != null) webView.destroy();
         super.onDestroy();
     }
