@@ -277,9 +277,22 @@ document.getElementById("createBackup").addEventListener("click",async()=>{
   const items=ir.data||[],zip=new JSZip();
   zip.file("backup.json",JSON.stringify({format:"irfan-islamic-library-backup",version:1,created_at:new Date().toISOString(),items,book_folders:fr.data||[],speech_opportunities:orr.data||[],written_naats:nr.data||[]}));
   for(let i=0;i<items.length;i++){
-   const item=items[i];msg.textContent="PDF شامل ہو رہی ہے۔۔۔ "+(i+1)+"/"+items.length;
-   const {data,error}=await supabaseClient.storage.from("library-pdfs").download(item.storage_path);
-   if(error)throw new Error("PDF حاصل نہیں ہوئی ("+item.title+"): "+error.message);
+   const item=items[i];
+   if(!item.storage_path)throw new Error("PDF کا راستہ موجود نہیں: "+(item.title||"نامعلوم فائل"));
+   let data=null,lastError=null;
+   for(let attempt=1;attempt<=3;attempt++){
+    msg.textContent="PDF شامل ہو رہی ہے۔۔۔ "+(i+1)+"/"+items.length+" — کوشش "+attempt+"/3";
+    try{
+     const result=await supabaseClient.storage.from("library-pdfs").download(item.storage_path);
+     if(result.error)throw result.error;
+     if(!result.data)throw new Error("سرور سے خالی فائل موصول ہوئی۔");
+     data=result.data;lastError=null;break;
+    }catch(downloadError){
+     lastError=downloadError;
+     if(attempt<3)await new Promise(resolve=>setTimeout(resolve,1200*attempt));
+    }
+   }
+   if(!data)throw new Error("PDF حاصل نہیں ہوئی: "+(item.title||item.storage_path)+"۔ تین کوششوں کے بعد بھی رابطہ ناکام رہا۔ "+(lastError?.message||"انٹرنیٹ رابطہ چیک کریں۔"));
    zip.file("pdfs/"+item.storage_path,data,{compression:"STORE"});
   }
   const filename="Islamic-Library-Backup-"+new Date().toISOString().slice(0,10)+".zip";
