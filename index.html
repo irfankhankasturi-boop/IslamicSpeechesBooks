@@ -263,36 +263,54 @@ async function verifyBackupAdmin(){
 }
 document.getElementById("createBackup").addEventListener("click",async()=>{
  const button=document.getElementById("createBackup"),msg=document.getElementById("backupMessage");
- button.disabled=true;msg.textContent="بیک اَپ تیار ہو رہا ہے۔۔۔ براہِ کرم ایپ بند نہ کریں۔";
+ button.disabled=true;let nativeStarted=false;
  try{
   await verifyBackupAdmin();
-  const [itemsResult,foldersResult,opportunitiesResult,naatsResult]=await Promise.all([
+  if(!window.JSZip)throw new Error("ZIP سہولت لوڈ نہیں ہوئی۔");
+  const [ir,fr,orr,nr]=await Promise.all([
    supabaseClient.from("library_items").select("*"),
    supabaseClient.from("library_book_folders").select("name"),
    supabaseClient.from("library_speech_opportunities").select("name"),
    supabaseClient.from("library_written_naats").select("*")
   ]);
-  if(itemsResult.error)throw itemsResult.error;
-  if(foldersResult.error)throw foldersResult.error;
-  if(opportunitiesResult.error)throw opportunitiesResult.error;
-  if(naatsResult.error)throw naatsResult.error;
-  const items=itemsResult.data||[],zip=new JSZip();
-  const manifest={format:"irfan-islamic-library-backup",version:1,created_at:new Date().toISOString(),items,book_folders:foldersResult.data||[],speech_opportunities:opportunitiesResult.data||[],written_naats:naatsResult.data||[]};
-  zip.file("backup.json",JSON.stringify(manifest,null,2));
+  if(ir.error)throw ir.error;if(fr.error)throw fr.error;if(orr.error)throw orr.error;if(nr.error)throw nr.error;
+  const items=ir.data||[],zip=new JSZip();
+  zip.file("backup.json",JSON.stringify({format:"irfan-islamic-library-backup",version:1,created_at:new Date().toISOString(),items,book_folders:fr.data||[],speech_opportunities:orr.data||[],written_naats:nr.data||[]}));
   for(let i=0;i<items.length;i++){
-   const item=items[i];msg.textContent="PDF محفوظ ہو رہی ہے۔۔۔ "+(i+1)+"/"+items.length;
+   const item=items[i];msg.textContent="PDF شامل ہو رہی ہے۔۔۔ "+(i+1)+"/"+items.length;
    const {data,error}=await supabaseClient.storage.from("library-pdfs").download(item.storage_path);
-   if(error)throw new Error("PDF ڈاؤن لوڈ نہیں ہوئی ("+item.title+"): "+error.message);
-   zip.file("pdfs/"+item.storage_path,data);
+   if(error)throw new Error("PDF حاصل نہیں ہوئی ("+item.title+"): "+error.message);
+   zip.file("pdfs/"+item.storage_path,data,{compression:"STORE"});
   }
-  msg.textContent="ZIP فائل بنائی جا رہی ہے۔۔۔";
-  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:4}});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="Islamic-Library-Backup-"+new Date().toISOString().slice(0,10)+".zip";
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  msg.textContent="مکمل بیک اَپ تیار ہے۔ ZIP فائل اپنے موبائل یا محفوظ جگہ پر رکھیں۔";
- }catch(e){msg.textContent="بیک اَپ مکمل نہیں ہوا: "+(e.message||e);}
- finally{button.disabled=false;}
+  const filename="Islamic-Library-Backup-"+new Date().toISOString().slice(0,10)+".zip";
+  if(window.AndroidBackup&&typeof window.AndroidBackup.beginBackup==="function"){
+   nativeStarted=true;
+   const begun=window.AndroidBackup.beginBackup(filename);
+   if(begun!=="OK")throw new Error(begun||"موبائل میں ZIP فائل نہیں بن سکی۔");
+   msg.textContent="ZIP براہِ راست Downloads فولڈر میں بن رہی ہے۔۔۔";
+   await new Promise((resolve,reject)=>{
+    const stream=zip.generateInternalStream({type:"base64",streamFiles:true,compression:"STORE"});
+    stream.on("data",chunk=>{
+     const result=window.AndroidBackup.appendBackupChunk(chunk);
+     if(result!=="OK"){stream.pause();reject(new Error(result||"ZIP محفوظ نہیں ہو سکی۔"));}
+    }).on("error",reject).on("end",()=>{
+     const result=window.AndroidBackup.finishBackup();
+     if(result==="OK")resolve();else reject(new Error(result||"ZIP مکمل نہیں ہوئی۔"));
+    }).resume();
+   });
+   nativeStarted=false;
+   msg.textContent="بیک اَپ مکمل ہوگیا۔ ZIP فائل Downloads فولڈر میں محفوظ ہے۔";
+  }else{
+   msg.textContent="ZIP فائل تیار ہو رہی ہے۔۔۔";
+   const blob=await zip.generateAsync({type:"blob",compression:"STORE"});
+   const url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   msg.textContent="ZIP تیار ہوگئی۔ موبائل میں ڈاؤن لوڈ مکمل ہونے کی تصدیق کریں۔";
+  }
+ }catch(e){
+  if(nativeStarted&&window.AndroidBackup)try{window.AndroidBackup.abortBackup();}catch(_){}
+  msg.textContent="بیک اَپ مکمل نہیں ہوا: "+(e.message||e);
+ }finally{button.disabled=false;}
 });
 document.getElementById("restoreBackup").addEventListener("click",async()=>{
  const button=document.getElementById("restoreBackup"),file=document.getElementById("restoreBackupFile").files[0],msg=document.getElementById("backupMessage");
