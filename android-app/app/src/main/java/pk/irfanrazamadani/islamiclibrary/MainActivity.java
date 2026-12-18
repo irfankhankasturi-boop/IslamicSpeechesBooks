@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private OutputStream backupOutput;
     private Uri backupUri;
     private File backupFile;
+    private String pendingBackupBase64 = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -142,6 +143,7 @@ public class MainActivity extends Activity {
             try {
                 if (!trusted()) return "غیر مجاز درخواست";
                 abortBackupInternal();
+                pendingBackupBase64 = "";
                 String safe = name == null ? "Islamic-Library-Backup.zip" : name.replaceAll("[^A-Za-z0-9._-]", "_");
                 if (!safe.toLowerCase().endsWith(".zip")) safe += ".zip";
                 if (Build.VERSION.SDK_INT >= 29) {
@@ -165,13 +167,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface public synchronized String appendBackupChunk(String chunk) {
             try {
                 if (!trusted() || backupOutput == null) return "بیک اَپ فائل کھلی نہیں";
-                backupOutput.write(Base64.decode(chunk, Base64.DEFAULT));
+                String combined = pendingBackupBase64 + (chunk == null ? "" : chunk);
+                int usable = (combined.length() / 4) * 4;
+                if (usable > 0) backupOutput.write(Base64.decode(combined.substring(0, usable), Base64.DEFAULT));
+                pendingBackupBase64 = combined.substring(usable);
                 return "OK";
             } catch (Exception e) { return e.getMessage(); }
         }
         @JavascriptInterface public synchronized String finishBackup() {
             try {
                 if (!trusted() || backupOutput == null) return "بیک اَپ فائل دستیاب نہیں";
+                if (!pendingBackupBase64.isEmpty()) backupOutput.write(Base64.decode(pendingBackupBase64, Base64.DEFAULT));
+                pendingBackupBase64 = "";
                 backupOutput.flush(); backupOutput.close(); backupOutput = null;
                 if (Build.VERSION.SDK_INT >= 29 && backupUri != null) {
                     ContentValues values = new ContentValues();
@@ -191,7 +198,7 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 29 && backupUri != null) getContentResolver().delete(backupUri, null, null);
             else if (backupFile != null) backupFile.delete();
         } catch (Exception ignored) {}
-        backupUri = null; backupFile = null;
+        backupUri = null; backupFile = null; pendingBackupBase64 = "";
     }
 
     @Override
